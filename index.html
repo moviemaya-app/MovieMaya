@@ -85,7 +85,7 @@ button,select,input{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:30;font-size:14px}
 .toast.on{display:block}
 .pu{display:flex;gap:14px;align-items:center;background:var(--card);padding:20px 16px;border-bottom:1px solid var(--line)}
-.pa{width:56px;height:56px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
+.pa{background-position:center;background-size:cover;width:56px;height:56px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
 .pu b{display:block;font-size:17px}.pu small{color:var(--mute)}
 .ml{background:var(--card);margin:14px 12px;border-radius:14px;border:1px solid var(--line);overflow:hidden}
 .mi{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;padding:16px;font-weight:600;font-size:15px;text-align:left;cursor:pointer}
@@ -120,7 +120,8 @@ button,select,input{font:inherit;color:inherit}
 
 <section class="page" id="prof" aria-label="Profile">
   <div class="sh"><button class="back" data-x="prof" aria-label="Back">&#8249;</button><b>Profile</b></div>
-  <div class="pu"><div class="pa">M</div><div><b>Guest user</b><small>Login with Google is coming soon</small></div></div>
+  <div class="pu"><div class="pa" id="pa">M</div><div><b id="pn">Guest user</b><small id="ps">Login to save your wishlist and bookings</small></div></div>
+  <div style="padding:0 12px"><button class="ab" id="lb" style="width:100%;border:0;font:inherit;font-weight:700;cursor:pointer">Login with Google</button></div>
   <div class="ml" id="pm"></div>
 </section>
 <section class="page" id="inf" aria-label="Info">
@@ -230,7 +231,7 @@ terms:["Terms and conditions",'<div class="doc"><p>Last updated: December 2026</
 };
 function has(m){try{return JSON.parse(localStorage.getItem("mm_wish")||"[]").indexOf(m.t)>-1}catch(e){return false}}
 function wishList(){try{return JSON.parse(localStorage.getItem("mm_wish")||"[]")}catch(e){return[]}}
-function flip(m){var w=wishList(),i=w.indexOf(m.t);if(i>-1)w.splice(i,1);else w.push(m.t);try{localStorage.setItem("mm_wish",JSON.stringify(w))}catch(e){}toast(i>-1?"Removed from wishlist":"Added to wishlist");heart(m)}
+function flip(m){var w=wishList(),i=w.indexOf(m.t);if(i>-1)w.splice(i,1);else w.push(m.t);try{localStorage.setItem("mm_wish",JSON.stringify(w))}catch(e){}if(window.syncWish)window.syncWish(w);toast(i>-1?"Removed from wishlist":"Added to wishlist");heart(m)}
 function heart(m){var b=$("hb"),h=has(m);b.innerHTML=h?"&#9829;":"&#9825;";b.style.color=h?"#FF4D6D":"#fff";b.setAttribute("aria-label",h?"Remove from wishlist":"Add to wishlist")}
 function share(){var d={title:"Movie Maya",text:"Book movie tickets on Movie Maya",url:location.href.split("?")[0]};if(navigator.share)navigator.share(d).catch(function(){});else if(navigator.clipboard){navigator.clipboard.writeText(d.url);toast("Link copied")}else toast(d.url)}
 function openProf(){$("pm").innerHTML=MENU.map(function(x){return '<button class="mi" data-m="'+x[0]+'"><span>'+x[1]+'</span><i>&#8250;</i></button>'}).join("");show("prof",true)}
@@ -246,6 +247,37 @@ function menu(k){
 }
 home();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {firebaseConfig} from "./firebase-config.js";
+var app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),user=null;
+var $$=function(i){return document.getElementById(i)};
+window.syncWish=function(list){if(user)setDoc(doc(db,"users",user.uid),{wish:list},{merge:true}).catch(function(){})};
+$$("lb").onclick=function(){
+  if(user){try{localStorage.removeItem("mm_wish")}catch(e){}signOut(auth);return}
+  signInWithPopup(auth,new GoogleAuthProvider()).catch(function(e){toast(e.code==="auth/popup-closed-by-user"?"Login cancelled":"Login failed: "+e.code)});
+};
+onAuthStateChanged(auth,async function(u){
+  user=u;var pa=$$("pa");
+  if(u){
+    $$("pn").textContent=u.displayName||"Movie Maya user";$$("ps").textContent=u.email;$$("lb").textContent="Log out";
+    if(u.photoURL){pa.style.backgroundImage="url("+u.photoURL+")";pa.textContent=""}
+    else pa.textContent=(u.displayName||"M").charAt(0).toUpperCase();
+    try{
+      var snap=await getDoc(doc(db,"users",u.uid)),remote=(snap.exists()&&snap.data().wish)||[],loc=wishList();
+      var all=remote.concat(loc.filter(function(x){return remote.indexOf(x)<0}));
+      localStorage.setItem("mm_wish",JSON.stringify(all));
+      await setDoc(doc(db,"users",u.uid),{name:u.displayName||"",email:u.email,wish:all},{merge:true});
+      if(cur)heart(cur);
+    }catch(e){toast("Could not sync wishlist")}
+  }else{
+    $$("pn").textContent="Guest user";$$("ps").textContent="Login to save your wishlist and bookings";
+    $$("lb").textContent="Login with Google";pa.style.backgroundImage="";pa.textContent="M";
+  }
+});
 </script>
 </body>
 </html>
