@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Movie Maya</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F5F8;--card:#fff;--ink:#1C2030;--mute:#6C7388;--line:#E4E6EE;--brand:#E1264F;--ok:#1E9E5A;--warn:#E08A00}
+@media(prefers-color-scheme:dark){:root{--bg:#10131C;--card:#1A1E2B;--ink:#F1F3FA;--mute:#98A0B8;--line:#2A2F40}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:78px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--card);padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+.row1{display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;letter-spacing:-.3px}
+.mk{width:28px;height:28px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:16px}
+.city{display:flex;align-items:center;gap:4px;background:var(--bg);border-radius:20px;padding:5px 10px}
+.city select{border:0;background:transparent;font-weight:600;font-size:14px;max-width:118px}
+.city svg,.sb svg{width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2}
+.sb{margin-top:10px;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:12px;padding:0 12px}
+.sb input{flex:1;border:0;background:transparent;padding:11px 0;outline:0}
+.hero{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px;scrollbar-width:none}
+.hero::-webkit-scrollbar,.rail::-webkit-scrollbar,.chips::-webkit-scrollbar,.dates::-webkit-scrollbar{display:none}
+.slide{flex:none;width:86%;aspect-ratio:16/9;border-radius:16px;scroll-snap-align:center;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;cursor:pointer;position:relative;overflow:hidden}
+.slide:before,.poster:before,.banner:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 2px,transparent 2px 16px)}
+.slide:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.6))}
+.slide>*{position:relative;z-index:1}
+.slide h2{font-size:24px;line-height:1.1;letter-spacing:-.4px}
+.slide small{opacity:.9;margin-top:4px}
+.slide b{align-self:flex-start;margin-top:10px;background:var(--brand);border-radius:8px;padding:6px 14px;font-size:13px}
+.sec{padding:6px 16px 0}
+.sec h3{font-size:18px;letter-spacing:-.3px;margin:10px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 4px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rail{display:flex;gap:12px;overflow-x:auto;padding:2px 16px 8px}
+.mv{flex:none;width:138px;cursor:pointer}
+.poster{aspect-ratio:2/3;border-radius:12px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:#fff}
+.pt{position:relative;font-weight:800;font-size:19px;line-height:1.1;letter-spacing:-.3px}
+.pr{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600;padding:6px 10px;text-align:left}
+.mv b{display:block;margin-top:8px;font-size:14px;line-height:1.2}
+.mv small{color:var(--mute);font-size:12px}
+.none{color:var(--mute);padding:30px 16px;text-align:center}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:6}
+.nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mute);cursor:pointer}
+.nav button.on{color:var(--brand)}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.page{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .25s,visibility .25s;max-width:520px;margin:0 auto}
+.page.on{transform:none;visibility:visible}
+.banner{height:250px;display:flex;align-items:flex-end;padding:16px;color:#fff;font-size:30px;font-weight:800;letter-spacing:-.6px;position:relative;line-height:1.05}
+.banner span{position:relative}
+.back{position:absolute;top:14px;left:14px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:22px;cursor:pointer}
+.box{background:var(--card);margin:-14px 12px 0;border-radius:16px;padding:16px;position:relative;z-index:2;border:1px solid var(--line)}
+.rt{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:8px;padding:6px 10px;font-weight:700}
+.rt small{color:var(--mute);font-weight:500}
+.tags{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.tags span{background:var(--bg);border-radius:6px;padding:4px 10px;font-size:13px;font-weight:500}
+.blk{padding:18px 16px 0}
+.blk h4{font-size:17px;margin-bottom:8px}
+.blk p{line-height:1.6;color:var(--mute)}
+.cast{display:flex;gap:16px;overflow-x:auto}
+.cast div{flex:none;width:72px;text-align:center;font-size:12px}
+.av{width:62px;height:62px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px}
+.cta{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:3}
+.cta button{width:100%;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;font-size:16px;padding:14px;cursor:pointer}
+.sh{background:var(--card);padding:14px 16px 12px 60px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4}
+.sh .back{background:var(--bg);color:var(--ink);top:10px}
+.sh b{display:block;font-size:17px}.sh small{color:var(--mute)}
+.dates{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;background:var(--card)}
+.dt{flex:none;width:54px;border:1px solid var(--line);border-radius:12px;background:transparent;padding:8px 0;text-align:center;cursor:pointer}
+.dt small{display:block;color:var(--mute);font-size:11px}.dt b{font-size:17px}
+.dt[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}.dt[aria-pressed=true] small{color:#fff}
+.th{background:var(--card);margin:10px 12px;border-radius:14px;padding:14px;border:1px solid var(--line)}
+.th b{display:block;margin-bottom:2px}.th small{color:var(--mute)}
+.tm{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tm button{border:1px solid var(--ok);color:var(--ok);background:transparent;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.tm button.f{border-color:var(--warn);color:var(--warn)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:30;font-size:14px}
+.toast.on{display:block}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="row1">
+    <div class="logo"><span class="mk">M</span>Movie Maya</div>
+    <label class="city"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><select id="city" aria-label="Select city"></select></label>
+  </div>
+  <label class="sb"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search for movies" aria-label="Search for movies"></label>
+</header>
+<div id="home">
+  <div class="hero" id="hero"></div>
+  <div id="rec"></div>
+  <div id="soon"></div>
+</div>
+<nav class="nav">
+  <button class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</button>
+  <button data-t="Movies are on the home page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Movies</button>
+  <button data-t="My tickets will appear here"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/></svg>Tickets</button>
+  <button data-t="Login is coming with Firebase"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>Profile</button>
+</nav>
+
+<section class="page" id="det" aria-label="Movie details">
+  <button class="back" data-x="det" aria-label="Back">&#8249;</button>
+  <div class="banner" id="dB"><span id="dT"></span></div>
+  <div class="box"><div class="rt" id="dR"></div><div class="tags" id="dG"></div></div>
+  <div class="blk"><h4>About the movie</h4><p id="dD"></p></div>
+  <div class="blk"><h4>Cast and crew</h4><div class="cast" id="dC"></div></div>
+  <div style="height:90px"></div>
+  <div class="cta"><button id="book">Book tickets</button></div>
+</section>
+<section class="page" id="shw" aria-label="Showtimes">
+  <div class="sh"><button class="back" data-x="shw" aria-label="Back">&#8249;</button><b id="sT"></b><small id="sM"></small></div>
+  <div class="dates" id="dts"></div>
+  <div id="ths"></div>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+var M=[
+{t:"Neeli Megham",lang:"Telugu",g:"Drama",r:"8.4",v:"12.3K",d:"2h 28m",yr:"2026",cert:"U/A",a:"#2B2D8F",b:"#D6336C",dir:"R. Sathya Varma",cast:"Aditya Rao, Keerthana, Suresh Babu",desc:"A schoolteacher returns to his drought-hit village and gathers neighbours to bring water back to their fields. A warm, emotional story about hope, family and standing together.",s:"now"},
+{t:"Aakasha Veedhi",lang:"Telugu",g:"Romance",r:"7.9",v:"8.1K",d:"2h 15m",yr:"2026",cert:"U",a:"#0B5C8A",b:"#2EC4B6",dir:"Meghana Reddy",cast:"Nikhil Varma, Divya Sree",desc:"Two strangers on the same morning train from Vijayawada to Hyderabad keep missing each other, until one rainy evening changes everything.",s:"now"},
+{t:"Veera Dhairya",lang:"Telugu",g:"Action",r:"8.1",v:"15.6K",d:"2h 40m",yr:"2026",cert:"U/A",a:"#8A1C1C",b:"#F08A24",dir:"K. Prasad",cast:"Ravi Teja Naidu, Anjali Devi",desc:"A retired army officer is pulled back into duty when his town is threatened by a smuggling gang. Big action, big heart.",s:"now"},
+{t:"Rangula Ratnam",lang:"Hindi",g:"Comedy",r:"7.5",v:"5.2K",d:"2h 05m",yr:"2026",cert:"U",a:"#A62B84",b:"#F2A33A",dir:"Anil Mehra",cast:"Rohan Kapoor, Simran Joshi",desc:"A wedding planner has three days to fix one disastrous wedding, with two rival families, one runaway groom and a very loud band.",s:"now"},
+{t:"Midnight Lane",lang:"English",g:"Thriller",r:"8.0",v:"9.7K",d:"1h 58m",yr:"2025",cert:"U/A",a:"#141A2B",b:"#51648A",dir:"Daniel Frost",cast:"Elena Ward, Marcus Hale",desc:"A night-shift taxi driver picks up a passenger who knows far too much about him, and the ride only gets stranger.",s:"now"},
+{t:"Mayavi",lang:"Tamil",g:"Fantasy",r:"8.6",v:"11.0K",d:"2h 33m",yr:"2026",cert:"U",a:"#16664B",b:"#A8D84A",dir:"Karthik Subbu",cast:"Vikram Raj, Nila Kumar",desc:"A village girl discovers a hidden forest where every story told around the fire comes alive. A magical adventure for the whole family.",s:"now"},
+{t:"Sankranthi Sandhadi",lang:"Telugu",g:"Family",r:"",v:"",d:"2h 20m",yr:"2027",cert:"U",a:"#B8501B",b:"#F5C542",dir:"V. Lakshmi Narayana",cast:"Prabhas Raju, Sneha Varma",desc:"Three generations return to the family home for Sankranthi, and old secrets come out along with the sweets.",s:"soon",rel:"Jan 14"},
+{t:"Kalam Maarindi",lang:"Telugu",g:"Drama",r:"",v:"",d:"2h 10m",yr:"2027",cert:"U/A",a:"#4A2A8C",b:"#E87AA8",dir:"S. Anitha",cast:"Rahul Dev, Priya Anand",desc:"A small-town journalist takes on a powerful landlord and finds that the truth costs more than she expected.",s:"soon",rel:"Jan 26"}
+];
+var places={"Hyderabad":["Maya Cinemas: Ameerpet","Star Screens: Kukatpally","Grand Plex: Gachibowli"],"Vijayawada":["Maya Cinemas: Benz Circle","Lotus Theatre: MG Road"],"Visakhapatnam":["Sea View Cinemas: Beach Road","Maya Plex: Dwaraka Nagar"],"Tirupati":["Sri Venkata Theatre","Maya Cinemas: Air Bypass Road"],"Warangal":["Kakatiya Screens","Maya Cinemas: Hanamkonda"]};
+var T=["10:30 AM","1:45 PM","6:30 PM","9:45 PM"],L=["All","Telugu","Hindi","Tamil","English"],lang="All",qs="",day=0,cur=null;
+var $=function(i){return document.getElementById(i)},cs=$("city");
+Object.keys(places).forEach(function(c){var o=document.createElement("option");o.textContent=c;cs.appendChild(o)});
+function poster(m){return '<div class="poster" style="background:linear-gradient(160deg,'+m.a+','+m.b+')"><span class="pt">'+m.t+'</span><span class="pr">'+(m.s==="now"?'★ '+m.r+'/10':'Releasing '+m.rel)+'</span></div>'}
+function rail(id,title,list,chips){
+  var h=$(id);if(!list.length){h.innerHTML="";return}
+  var s='<div class="sec"><h3>'+title+'</h3></div>';
+  if(chips){s+='<div class="chips">'+L.map(function(l){return '<button class="chip" data-l="'+l+'" aria-pressed="'+(l===lang)+'">'+l+'</button>'}).join("")+'</div><div style="height:10px"></div>'}
+  s+='<div class="rail">'+list.map(function(m){return '<div class="mv" data-i="'+M.indexOf(m)+'">'+poster(m)+'<b>'+m.t+'</b><small>'+m.lang+' · '+m.g+'</small></div>'}).join("")+'</div>';
+  h.innerHTML=s;
+}
+function home(){
+  var f=function(m){return m.t.toLowerCase().indexOf(qs)>-1};
+  var now=M.filter(function(m){return m.s==="now"&&f(m)&&(lang==="All"||m.lang===lang)});
+  $("hero").style.display=qs?"none":"flex";
+  rail("rec","Recommended movies",now,true);
+  if(!now.length)$("rec").innerHTML+='<p class="none">No movies found. Try another language or search.</p>';
+  rail("soon","Coming soon",M.filter(function(m){return m.s==="soon"&&f(m)}),false);
+}
+$("hero").innerHTML=M.slice(0,3).map(function(m,i){return '<div class="slide" data-i="'+i+'" style="background:linear-gradient(135deg,'+m.a+','+m.b+')"><h2>'+m.t+'</h2><small>'+m.lang+' · '+m.g+' · ★ '+m.r+'</small><b>Book now</b></div>'}).join("");
+function toast(x){var t=$("toast");t.textContent=x;t.className="toast on";setTimeout(function(){t.className="toast"},2000)}
+function show(id,on){$(id).className="page"+(on?" on":"")}
+function detail(m){
+  cur=m;$("dB").style.background="linear-gradient(160deg,"+m.a+","+m.b+")";$("dT").textContent=m.t;
+  $("dR").innerHTML=m.s==="now"?'<span style="color:#F5A524">★</span> '+m.r+'/10 <small>'+m.v+' votes</small>':'Releasing '+m.rel;
+  $("dG").innerHTML=[m.cert,m.g,m.lang,m.d,m.yr].map(function(x){return "<span>"+x+"</span>"}).join("");
+  $("dD").textContent=m.desc;
+  var cols=["#2B2D8F","#D6336C","#16664B","#B8501B"];
+  $("dC").innerHTML=[m.dir+" (Director)"].concat(m.cast.split(", ")).map(function(n,i){var nm=n.replace(" (Director)","");return '<div><div class="av" style="background:'+cols[i%4]+'">'+nm.charAt(0)+'</div>'+n.replace(" (","<br>(")+'</div>'}).join("");
+  $("book").textContent=m.s==="now"?"Book tickets":"Releasing "+m.rel;
+  $("book").disabled=m.s!=="now";$("book").style.opacity=m.s==="now"?1:.5;
+  show("det",true);$("det").scrollTop=0;
+}
+function days(){
+  var n=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],now=new Date();
+  $("dts").innerHTML=[0,1,2,3,4,5,6].map(function(i){var d=new Date(now.getTime()+i*864e5);return '<button class="dt" data-d="'+i+'" aria-pressed="'+(i===day)+'"><small>'+n[d.getDay()]+'</small><b>'+d.getDate()+'</b></button>'}).join("");
+}
+function shows(){
+  var m=cur;$("sT").textContent=m.t;$("sM").textContent=m.cert+" · "+m.lang+" · "+cs.value;
+  days();
+  $("ths").innerHTML=places[cs.value].map(function(p,i){return '<div class="th"><b>'+p+'</b><small>'+m.lang+' · 2D</small><div class="tm">'+T.map(function(x,j){return '<button class="'+((i+j+day)%3===2?"f":"")+'">'+x+'</button>'}).join("")+'</div></div>'}).join("");
+}
+document.addEventListener("click",function(e){
+  var t=e.target,c;
+  if(c=t.closest("[data-i]")){detail(M[+c.dataset.i]);return}
+  if(c=t.closest("[data-l]")){lang=c.dataset.l;home();return}
+  if(c=t.closest("[data-x]")){show(c.dataset.x,false);return}
+  if(c=t.closest("[data-d]")){day=+c.dataset.d;shows();return}
+  if(c=t.closest(".nav button[data-t]")){toast(c.dataset.t);return}
+  if(t.closest("#book")&&cur&&cur.s==="now"){day=0;shows();show("shw",true);$("shw").scrollTop=0;return}
+  if(t.closest(".tm button")){toast("Seat selection is coming next")}
+});
+$("q").oninput=function(){qs=this.value.trim().toLowerCase();home()};
+home();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
