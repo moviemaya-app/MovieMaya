@@ -32,6 +32,19 @@ h3{margin:26px 0 10px}
   <form id="f"></form>
   <h3>Movies in app</h3>
   <div id="list"></div>
+  <h3>Theatres and showtimes</h3>
+  <form id="tf">
+    <label>Theatre name</label><input id="tn" type="text">
+    <label>City (ex: Hyderabad)</label><input id="tc" type="text">
+    <label>Area (ex: Ameerpet)</label><input id="ta" type="text">
+    <label>Shows, one line per movie: Movie name | times | format | price</label>
+    <textarea id="tx" placeholder="Neeli Megham | 10:30 AM, 2:00 PM, 6:30 PM | 2D | 150"></textarea>
+    <small id="mh" style="color:#6C7388;display:block;margin-top:6px"></small>
+    <button class="save" type="submit">Save theatre</button>
+    <button class="save g" type="button" id="trs">Clear form</button>
+  </form>
+  <h3>Theatres in app</h3>
+  <div id="tlist"></div>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -39,6 +52,7 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} f
 import {getFirestore,collection,doc,getDocs,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 var ADMIN="moviemayaofficial@gmail.com";
+var MV=[],editT=null,editTts=0;
 var app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),user=null,editId=null,editTs=0;
 var $=function(i){return document.getElementById(i)};
 var F=[["t","Movie name","text"],["lang","Language","select",["Telugu","Hindi","Tamil","Kannada","Malayalam","English"]],["g","Genre (Drama, Action...)","text"],["s","Status","select",["now","soon"],["Now showing","Coming soon"]],["rel","Release date, for coming soon (ex: Jan 14)","text"],["r","Rating (ex: 8.4)","text"],["v","Votes (ex: 12.3K)","text"],["d","Duration (ex: 2h 28m)","text"],["yr","Year","text"],["cert","Certificate","select",["U","U/A","A"]],["dir","Director","text"],["cast","Cast (comma separated)","text"],["desc","Description","area"],["img","Poster image URL, optional (https://...)","text"],["a","Colour 1","color","#3B1F8F"],["b","Colour 2","color","#D6336C"]];
@@ -69,6 +83,7 @@ $("f").onsubmit=async function(e){
 async function load(){
   var s=await getDocs(collection(db,"movies")),l=[];
   s.forEach(function(d){l.push({id:d.id,m:d.data()})});
+  MV=l.map(function(x){return x.m.t});$("mh").textContent=MV.length?"Your movies: "+MV.join(", "):"Add movies first, then add shows.";
   l.sort(function(a,b){return (b.m.ts||0)-(a.m.ts||0)});
   $("list").innerHTML="";
   if(!l.length)$("list").textContent="No movies yet. The app shows sample movies until you add one.";
@@ -83,13 +98,47 @@ async function load(){
     b.append(e,d);r.append(a,b);$("list").append(r);
   });
 }
+function parse(txt){return txt.split("\n").map(function(l){return l.trim()}).filter(Boolean).map(function(l){var p=l.split("|").map(function(x){return x.trim()});return {movie:p[0],times:(p[1]||"").split(",").map(function(x){return x.trim()}).filter(Boolean),format:p[2]||"2D",price:p[3]||""}}).filter(function(x){return x.movie&&x.times.length})}
+function tReset(){editT=null;editTts=0;$("tn").value="";$("tc").value="";$("ta").value="";$("tx").value=""}
+$("trs").onclick=tReset;
+$("tf").onsubmit=async function(e){
+  e.preventDefault();
+  var o={name:$("tn").value.trim(),city:$("tc").value.trim(),area:$("ta").value.trim(),shows:parse($("tx").value)};
+  if(!o.name||!o.city){say("Theatre name and city are required");return}
+  if(!o.shows.length){say("Add at least one show line: Movie name | times | format | price");return}
+  var low=MV.map(function(x){return x.toLowerCase()});
+  var bad=o.shows.filter(function(x){return low.indexOf(x.movie.toLowerCase())<0}).map(function(x){return x.movie});
+  if(bad.length){say("These names do not match any movie: "+bad.join(", ")+". Use the exact movie name.");return}
+  o.ts=editTts||Date.now();
+  try{await setDoc(doc(db,"theatres",editT||slug(o.name+"-"+o.city)),o);say("Saved theatre: "+o.name);tReset();loadT();window.scrollTo(0,document.body.scrollHeight)}
+  catch(err){say("Save failed: "+(err.code||err.message))}
+};
+async function loadT(){
+  var s=await getDocs(collection(db,"theatres")),l=[];
+  s.forEach(function(d){l.push({id:d.id,t:d.data()})});
+  l.sort(function(a,b){return (b.t.ts||0)-(a.t.ts||0)});
+  $("tlist").innerHTML="";
+  if(!l.length)$("tlist").textContent="No theatres yet.";
+  l.forEach(function(x){
+    var r=document.createElement("div");r.className="row";
+    var a=document.createElement("div"),b=document.createElement("div");
+    a.innerHTML="<b></b><small></small>";a.firstChild.textContent=x.t.name;a.lastChild.textContent=x.t.city+(x.t.area?" · "+x.t.area:"")+" · "+(x.t.shows||[]).length+" movie(s)";
+    var e=document.createElement("button");e.className="g";e.textContent="Edit";
+    e.onclick=function(){$("tn").value=x.t.name;$("tc").value=x.t.city;$("ta").value=x.t.area||"";
+      $("tx").value=(x.t.shows||[]).map(function(s){return s.movie+" | "+(s.times||[]).join(", ")+" | "+(s.format||"2D")+" | "+(s.price||"")}).join("\n");
+      editT=x.id;editTts=x.t.ts||0;say("Editing theatre: "+x.t.name);$("tf").scrollIntoView()};
+    var d=document.createElement("button");d.textContent="Delete";
+    d.onclick=async function(){if(confirm("Delete "+x.t.name+"?")){await deleteDoc(doc(db,"theatres",x.id));loadT()}};
+    b.append(e,d);r.append(a,b);$("tlist").append(r);
+  });
+}
 $("lb").onclick=function(){
   if(user){signOut(auth);return}
   signInWithPopup(auth,new GoogleAuthProvider()).catch(function(e){say("Login failed: "+e.code)});
 };
 onAuthStateChanged(auth,function(u){
   user=u;$("lb").textContent=u?"Log out":"Login with Google";
-  if(u&&u.email&&u.email.toLowerCase()===ADMIN){$("app").hidden=false;say("");build();reset();load().catch(function(e){say("Could not load: "+e.code)})}
+  if(u&&u.email&&u.email.toLowerCase()===ADMIN){$("app").hidden=false;say("");build();reset();load().then(loadT).catch(function(e){say("Could not load: "+e.code)})}
   else{$("app").hidden=true;say(u?"Not authorised: "+u.email+". Log out and use the admin account.":"Login with the admin Google account to manage movies.")}
 });
 </script>
