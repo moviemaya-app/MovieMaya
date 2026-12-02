@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Movie Maya Admin</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:#F4F5F8;color:#1C2030;max-width:560px;margin:0 auto;padding-bottom:60px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#fff;border-bottom:1px solid #E4E6EE;position:sticky;top:0;z-index:2}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;background:#E1264F;color:#fff;font-weight:600}
+button.g{background:#EEF0F5;color:#1C2030}
+main{padding:16px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid #D5D8E3;border-radius:8px;background:#fff}
+input[type=color]{height:44px;padding:3px}
+textarea{min-height:100px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+h3{margin:26px 0 10px}
+.row{background:#fff;border:1px solid #E4E6EE;border-radius:10px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row small{color:#6C7388;display:block}
+.row div:last-child{display:flex;gap:6px}
+#msg{padding:12px 16px;color:#6C7388}
+.save{width:100%;margin-top:18px;padding:13px}
+</style>
+</head>
+<body>
+<header><b>Movie Maya Admin</b><button id="lb">Login with Google</button></header>
+<p id="msg">Login with the admin Google account to manage movies.</p>
+<main id="app" hidden>
+  <form id="f"></form>
+  <h3>Movies in app</h3>
+  <div id="list"></div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,getDocs,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {firebaseConfig} from "./firebase-config.js";
+var ADMIN="moviemayaofficial@gmail.com";
+var app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),user=null,editId=null,editTs=0;
+var $=function(i){return document.getElementById(i)};
+var F=[["t","Movie name","text"],["lang","Language","select",["Telugu","Hindi","Tamil","Kannada","Malayalam","English"]],["g","Genre (Drama, Action...)","text"],["s","Status","select",["now","soon"],["Now showing","Coming soon"]],["rel","Release date, for coming soon (ex: Jan 14)","text"],["r","Rating (ex: 8.4)","text"],["v","Votes (ex: 12.3K)","text"],["d","Duration (ex: 2h 28m)","text"],["yr","Year","text"],["cert","Certificate","select",["U","U/A","A"]],["dir","Director","text"],["cast","Cast (comma separated)","text"],["desc","Description","area"],["img","Poster image URL, optional (https://...)","text"],["a","Colour 1","color","#3B1F8F"],["b","Colour 2","color","#D6336C"]];
+function build(){
+  var h="";
+  F.forEach(function(f){
+    var k=f[0],i='id="f_'+k+'"',x;
+    if(f[2]==="select")x="<select "+i+">"+f[3].map(function(o,j){return '<option value="'+o+'">'+(f[4]?f[4][j]:o)+"</option>"}).join("")+"</select>";
+    else if(f[2]==="area")x="<textarea "+i+"></textarea>";
+    else x='<input '+i+' type="'+f[2]+'" value="'+(f[3]||"")+'">';
+    h+="<label>"+f[1]+"</label>"+x;
+  });
+  $("f").innerHTML=h+'<button class="save" type="submit">Save movie</button><button class="save g" type="button" id="rs">Clear form</button>';
+  $("rs").onclick=reset;
+}
+function reset(){editId=null;editTs=0;F.forEach(function(f){var e=$("f_"+f[0]);e.value=f[2]==="select"?f[3][0]:(f[3]||"")})}
+function say(t){$("msg").textContent=t;$("msg").hidden=!t}
+function slug(t){return t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"movie-"+Date.now()}
+$("f").onsubmit=async function(e){
+  e.preventDefault();var o={};
+  F.forEach(function(f){o[f[0]]=$("f_"+f[0]).value.trim()});
+  if(!o.t||!o.desc){say("Movie name and description are required");return}
+  if(o.img&&o.img.indexOf("https://")!==0){say("Poster image URL must start with https://");return}
+  o.ts=editTs||Date.now();
+  try{await setDoc(doc(db,"movies",editId||slug(o.t)),o);say("Saved: "+o.t);reset();load();window.scrollTo(0,0)}
+  catch(err){say("Save failed: "+(err.code||err.message))}
+};
+async function load(){
+  var s=await getDocs(collection(db,"movies")),l=[];
+  s.forEach(function(d){l.push({id:d.id,m:d.data()})});
+  l.sort(function(a,b){return (b.m.ts||0)-(a.m.ts||0)});
+  $("list").innerHTML="";
+  if(!l.length)$("list").textContent="No movies yet. The app shows sample movies until you add one.";
+  l.forEach(function(x){
+    var r=document.createElement("div");r.className="row";
+    var a=document.createElement("div"),b=document.createElement("div");
+    a.innerHTML="<b></b><small></small>";a.firstChild.textContent=x.m.t;a.lastChild.textContent=x.m.lang+" · "+(x.m.s==="soon"?"Coming soon":"Now showing");
+    var e=document.createElement("button");e.className="g";e.textContent="Edit";
+    e.onclick=function(){F.forEach(function(f){$("f_"+f[0]).value=x.m[f[0]]||(f[2]==="select"?f[3][0]:"")});editId=x.id;editTs=x.m.ts||0;say("Editing: "+x.m.t);window.scrollTo(0,0)};
+    var d=document.createElement("button");d.textContent="Delete";
+    d.onclick=async function(){if(confirm("Delete "+x.m.t+"?")){await deleteDoc(doc(db,"movies",x.id));load()}};
+    b.append(e,d);r.append(a,b);$("list").append(r);
+  });
+}
+$("lb").onclick=function(){
+  if(user){signOut(auth);return}
+  signInWithPopup(auth,new GoogleAuthProvider()).catch(function(e){say("Login failed: "+e.code)});
+};
+onAuthStateChanged(auth,function(u){
+  user=u;$("lb").textContent=u?"Log out":"Login with Google";
+  if(u&&u.email&&u.email.toLowerCase()===ADMIN){$("app").hidden=false;say("");build();reset();load().catch(function(e){say("Could not load: "+e.code)})}
+  else{$("app").hidden=true;say(u?"Not authorised: "+u.email+". Log out and use the admin account.":"Login with the admin Google account to manage movies.")}
+});
+</script>
+</body>
+</html>

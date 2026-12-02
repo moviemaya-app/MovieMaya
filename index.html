@@ -157,10 +157,11 @@ var M=[
 {t:"Kalam Maarindi",lang:"Telugu",g:"Drama",r:"",v:"",d:"2h 10m",yr:"2027",cert:"U/A",a:"#4A2A8C",b:"#E87AA8",dir:"S. Anitha",cast:"Rahul Dev, Priya Anand",desc:"A small-town journalist takes on a powerful landlord and finds that the truth costs more than she expected.",s:"soon",rel:"Jan 26"}
 ];
 var places={"Hyderabad":["Maya Cinemas: Ameerpet","Star Screens: Kukatpally","Grand Plex: Gachibowli"],"Vijayawada":["Maya Cinemas: Benz Circle","Lotus Theatre: MG Road"],"Visakhapatnam":["Sea View Cinemas: Beach Road","Maya Plex: Dwaraka Nagar"],"Tirupati":["Sri Venkata Theatre","Maya Cinemas: Air Bypass Road"],"Warangal":["Kakatiya Screens","Maya Cinemas: Hanamkonda"]};
-var T=["10:30 AM","1:45 PM","6:30 PM","9:45 PM"],L=["All","Telugu","Hindi","Tamil","English"],lang="All",qs="",day=0,cur=null;
+var T=["10:30 AM","1:45 PM","6:30 PM","9:45 PM"],L=["All","Telugu","Hindi","Tamil","Kannada","Malayalam","English"],lang="All",qs="",day=0,cur=null;
 var $=function(i){return document.getElementById(i)},cs=$("city");
 Object.keys(places).forEach(function(c){var o=document.createElement("option");o.textContent=c;cs.appendChild(o)});
-function poster(m){return '<div class="poster" style="background:linear-gradient(160deg,'+m.a+','+m.b+')"><span class="pt">'+m.t+'</span><span class="pr">'+(m.s==="now"?'★ '+m.r+'/10':'Releasing '+m.rel)+'</span></div>'}
+function bgOf(m,d){if(m.img){var u=String(m.img).replace(/'/g,"%27");return "linear-gradient(transparent 55%,rgba(0,0,0,.55)),url('"+u+"') center/cover"}return "linear-gradient("+d+"deg,"+m.a+","+m.b+")"}
+function poster(m){return '<div class="poster" style="background:'+bgOf(m,160)+'"><span class="pt">'+(m.img?"":m.t)+'</span><span class="pr">'+(m.s==="now"?'★ '+m.r+'/10':'Releasing '+m.rel)+'</span></div>'}
 function rail(id,title,list,chips){
   var h=$(id);if(!list.length){h.innerHTML="";return}
   var s='<div class="sec"><h3>'+title+'</h3></div>';
@@ -176,7 +177,11 @@ function home(){
   if(!now.length)$("rec").innerHTML+='<p class="none">No movies found. Try another language or search.</p>';
   rail("soon","Coming soon",M.filter(function(m){return m.s==="soon"&&f(m)}),false);
 }
-$("hero").innerHTML=M.slice(0,3).map(function(m,i){return '<div class="slide" data-i="'+i+'" style="background:linear-gradient(135deg,'+m.a+','+m.b+')"><h2>'+m.t+'</h2><small>'+m.lang+' · '+m.g+' · ★ '+m.r+'</small><b>Book now</b></div>'}).join("");
+function buildHero(){
+  var l=M.filter(function(m){return m.s==="now"}).slice(0,3);
+  $("hero").innerHTML=l.map(function(m){return '<div class="slide" data-i="'+M.indexOf(m)+'" style="background:'+bgOf(m,135)+'"><h2>'+m.t+'</h2><small>'+m.lang+' · '+m.g+' · ★ '+m.r+'</small><b>Book now</b></div>'}).join("");
+}
+buildHero();
 function toast(x){var t=$("toast");t.textContent=x;t.className="toast on";setTimeout(function(){t.className="toast"},2000)}
 function show(id,on){
   var el=$(id),was=el.classList.contains("on");
@@ -188,7 +193,7 @@ window.addEventListener("popstate",function(){
   if(o.length)o[o.length-1].className="page";
 });
 function detail(m){
-  cur=m;$("dB").style.background="linear-gradient(160deg,"+m.a+","+m.b+")";$("dT").textContent=m.t;
+  cur=m;$("dB").style.background=bgOf(m,160);$("dT").textContent=m.img?"":m.t;
   $("dR").innerHTML=m.s==="now"?'<span style="color:#F5A524">★</span> '+m.r+'/10 <small>'+m.v+' votes</small>':'Releasing '+m.rel;
   $("dG").innerHTML=[m.cert,m.g,m.lang,m.d,m.yr].map(function(x){return "<span>"+x+"</span>"}).join("");
   $("dD").textContent=m.desc;
@@ -251,7 +256,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",function(){navig
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 var app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),user=null;
 var $$=function(i){return document.getElementById(i)};
@@ -260,6 +265,13 @@ $$("lb").onclick=function(){
   if(user){try{localStorage.removeItem("mm_wish")}catch(e){}signOut(auth);return}
   signInWithPopup(auth,new GoogleAuthProvider()).catch(function(e){toast(e.code==="auth/popup-closed-by-user"?"Login cancelled":"Login failed: "+e.code)});
 };
+getDocs(collection(db,"movies")).then(function(snap){
+  var l=[];snap.forEach(function(d){l.push(d.data())});
+  if(!l.length)return;
+  l.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  M.splice(0,M.length);l.forEach(function(x){M.push(x)});
+  buildHero();home();
+}).catch(function(){});
 onAuthStateChanged(auth,async function(u){
   user=u;var pa=$$("pa");
   if(u){
