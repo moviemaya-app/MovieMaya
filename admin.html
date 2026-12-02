@@ -55,7 +55,7 @@ var ADMIN="moviemayaofficial@gmail.com";
 var MV=[],editT=null,editTts=0;
 var app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),user=null,editId=null,editTs=0;
 var $=function(i){return document.getElementById(i)};
-var F=[["t","Movie name","text"],["lang","Language","select",["Telugu","Hindi","Tamil","Kannada","Malayalam","English"]],["g","Genre (Drama, Action...)","text"],["s","Status","select",["now","soon"],["Now showing","Coming soon"]],["rel","Release date, for coming soon (ex: Jan 14)","text"],["r","Rating (ex: 8.4)","text"],["v","Votes (ex: 12.3K)","text"],["d","Duration (ex: 2h 28m)","text"],["yr","Year","text"],["cert","Certificate","select",["U","U/A","A"]],["dir","Director","text"],["cast","Cast (comma separated)","text"],["desc","Description","area"],["img","Poster image URL, optional (https://...)","text"],["a","Colour 1","color","#3B1F8F"],["b","Colour 2","color","#D6336C"]];
+var F=[["t","Movie name","text"],["lang","Language","select",["Telugu","Hindi","Tamil","Kannada","Malayalam","English"]],["g","Genre (Drama, Action...)","text"],["s","Status (ignored if release date is set)","select",["now","soon"],["Now showing","Coming soon"]],["reldate","Release date (shows start from this date)","date"],["r","Rating (ex: 8.4)","text"],["v","Votes (ex: 12.3K)","text"],["d","Duration (ex: 2h 28m)","text"],["yr","Year","text"],["cert","Certificate","select",["U","U/A","A"]],["dir","Director","text"],["cast","Cast (comma separated)","text"],["desc","Description","area"],["img","Poster image URL, optional (https://...)","text"],["a","Colour 1","color","#3B1F8F"],["b","Colour 2","color","#D6336C"]];
 function build(){
   var h="";
   F.forEach(function(f){
@@ -76,6 +76,7 @@ $("f").onsubmit=async function(e){
   F.forEach(function(f){o[f[0]]=$("f_"+f[0]).value.trim()});
   if(!o.t||!o.desc){say("Movie name and description are required");return}
   if(o.img&&o.img.indexOf("https://")!==0){say("Poster image URL must start with https://");return}
+  if(o.reldate){var p=o.reldate.split("-");o.rel=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]+" "+(+p[2])}
   o.ts=editTs||Date.now();
   try{await setDoc(doc(db,"movies",editId||slug(o.t)),o);say("Saved: "+o.t);reset();load();window.scrollTo(0,0)}
   catch(err){say("Save failed: "+(err.code||err.message))}

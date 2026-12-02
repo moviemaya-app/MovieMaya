@@ -160,8 +160,17 @@ function fillCities(){
 }
 cs.onchange=function(){try{localStorage.setItem("mm_city",cs.value)}catch(e){}};
 fillCities();
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function today0(){var d=new Date();d.setHours(0,0,0,0);return d}
+function relOf(m){if(!m||!m.reldate)return null;var p=String(m.reldate).split("-");return p.length<3?null:new Date(+p[0],+p[1]-1,+p[2])}
+function isNow(m){var r=relOf(m);return r?r<=today0():m.s==="now"}
+function canBook(m){return isNow(m)||!!relOf(m)}
+function relTxt(m){var r=relOf(m);return r?MON[r.getMonth()]+" "+r.getDate():(m.rel||"soon")}
+function startDay(){var t=today0(),r=cur&&relOf(cur);return r&&r>t?r:t}
+function selDate(){var d=new Date(startDay());d.setDate(d.getDate()+day);return d}
+function isToday(){return selDate().getTime()===today0().getTime()}
 function bgOf(m,d){if(m.img){var u=String(m.img).replace(/'/g,"%27");return "linear-gradient(transparent 55%,rgba(0,0,0,.55)),url('"+u+"') center/cover"}return "linear-gradient("+d+"deg,"+m.a+","+m.b+")"}
-function poster(m){return '<div class="poster" style="background:'+bgOf(m,160)+'"><span class="pt">'+(m.img?"":m.t)+'</span><span class="pr">'+(m.s==="now"?'★ '+m.r+'/10':'Releasing '+m.rel)+'</span></div>'}
+function poster(m){return '<div class="poster" style="background:'+bgOf(m,160)+'"><span class="pt">'+(m.img?"":m.t)+'</span><span class="pr">'+(isNow(m)?'★ '+m.r+'/10':'Releasing '+relTxt(m))+'</span></div>'}
 function rail(id,title,list,chips){
   var h=$(id);if(!list.length){h.innerHTML="";return}
   var s='<div class="sec"><h3>'+title+'</h3></div>';
@@ -171,14 +180,14 @@ function rail(id,title,list,chips){
 }
 function home(){
   var f=function(m){return m.t.toLowerCase().indexOf(qs)>-1};
-  var now=M.filter(function(m){return m.s==="now"&&f(m)&&(lang==="All"||m.lang===lang)});
+  var now=M.filter(function(m){return isNow(m)&&f(m)&&(lang==="All"||m.lang===lang)});
   $("hero").style.display=(qs||!$("hero").innerHTML)?"none":"flex";
   rail("rec","Recommended movies",now,true);
   if(!now.length)$("rec").innerHTML+='<p class="none">'+(M.length?"No movies found. Try another language or search.":(ready?"No movies yet. Please check back soon.":"Loading movies..."))+'</p>';
-  rail("soon","Coming soon",M.filter(function(m){return m.s==="soon"&&f(m)}),false);
+  rail("soon","Coming soon",M.filter(function(m){return !isNow(m)&&f(m)}),false);
 }
 function buildHero(){
-  var l=M.filter(function(m){return m.s==="now"}).slice(0,3);
+  var l=M.filter(function(m){return isNow(m)}).slice(0,3);
   $("hero").innerHTML=l.map(function(m){return '<div class="slide" data-i="'+M.indexOf(m)+'" style="background:'+bgOf(m,135)+'"><h2>'+m.t+'</h2><small>'+m.lang+' · '+m.g+' · ★ '+m.r+'</small><b>Book now</b></div>'}).join("");
 }
 buildHero();
@@ -194,21 +203,21 @@ window.addEventListener("popstate",function(){
 });
 function detail(m){
   cur=m;$("dB").style.background=bgOf(m,160);$("dT").textContent=m.img?"":m.t;
-  $("dR").innerHTML=m.s==="now"?'<span style="color:#F5A524">★</span> '+m.r+'/10 <small>'+m.v+' votes</small>':'Releasing '+m.rel;
+  $("dR").innerHTML=isNow(m)?'<span style="color:#F5A524">★</span> '+m.r+'/10 <small>'+m.v+' votes</small>':'Releasing '+relTxt(m);
   $("dG").innerHTML=[m.cert,m.g,m.lang,m.d,m.yr].map(function(x){return "<span>"+x+"</span>"}).join("");
   $("dD").textContent=m.desc;
   var cols=["#2B2D8F","#D6336C","#16664B","#B8501B"];
   $("dC").innerHTML=[m.dir+" (Director)"].concat(m.cast.split(", ")).map(function(n,i){var nm=n.replace(" (Director)","");return '<div><div class="av" style="background:'+cols[i%4]+'">'+nm.charAt(0)+'</div>'+n.replace(" (","<br>(")+'</div>'}).join("");
-  $("book").textContent=m.s==="now"?"Book tickets":"Releasing "+m.rel;
-  $("book").disabled=m.s!=="now";$("book").style.opacity=m.s==="now"?1:.5;
+  $("book").textContent=isNow(m)?"Book tickets":(canBook(m)?"Book tickets (from "+relTxt(m)+")":"Releasing "+relTxt(m));
+  $("book").disabled=!canBook(m);$("book").style.opacity=canBook(m)?1:.5;
   heart(m);show("det",true);$("det").scrollTop=0;
 }
 function days(){
-  var n=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],now=new Date();
-  $("dts").innerHTML=[0,1,2,3,4,5,6].map(function(i){var d=new Date(now.getTime()+i*864e5);return '<button class="dt" data-d="'+i+'" aria-pressed="'+(i===day)+'"><small>'+n[d.getDay()]+'</small><b>'+d.getDate()+'</b></button>'}).join("");
+  var n=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],st=startDay();
+  $("dts").innerHTML=[0,1,2,3,4,5,6].map(function(i){var d=new Date(st);d.setDate(d.getDate()+i);return '<button class="dt" data-d="'+i+'" aria-pressed="'+(i===day)+'"><small>'+n[d.getDay()]+'</small><b>'+d.getDate()+'</b></button>'}).join("");
 }
 function toMin(t){var r=/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i.exec(String(t));if(!r)return 9999;var h=+r[1]%12;if(r[3].toLowerCase()==="pm")h+=12;return h*60+(+r[2]||0)}
-function upcoming(t){if(day!==0)return true;var m=toMin(t);if(m===9999)return true;var n=new Date();return m>n.getHours()*60+n.getMinutes()}
+function upcoming(t){if(!isToday())return true;var m=toMin(t);if(m===9999)return true;var n=new Date();return m>n.getHours()*60+n.getMinutes()}
 function shows(){
   var m=cur;$("sT").textContent=m.t;$("sM").textContent=m.cert+" · "+m.lang+" · "+cs.value;
   days();
@@ -227,7 +236,7 @@ function shows(){
     return '<div class="th"><b>'+x.t.name+'</b><small>'+(x.t.area||x.t.city)+'</small>'+x.s.map(function(sh){
       return '<div class="tm" style="margin-top:12px;align-items:center"><small style="width:100%">'+(sh.format||"2D")+(sh.price?" · ₹"+sh.price:"")+'</small>'+(sh.times||[]).map(function(tm){return '<button>'+tm+'</button>'}).join("")+'</div>';
     }).join("")+'</div>';
-  }).join(""):'<p class="none">'+(day===0?"No more shows today in "+cs.value+". Try another date.":"No shows available in "+cs.value+" on this date yet.")+'</p>';
+  }).join(""):'<p class="none">'+(isToday()?"No more shows today in "+cs.value+". Try another date.":"No shows available in "+cs.value+" on this date yet.")+'</p>';
 }
 document.addEventListener("click",function(e){
   var t=e.target,c;
@@ -239,14 +248,14 @@ document.addEventListener("click",function(e){
   if(c=t.closest("[data-x]")){history.back();return}
   if(c=t.closest("[data-d]")){day=+c.dataset.d;shows();return}
   if(c=t.closest(".nav button[data-t]")){toast(c.dataset.t);return}
-  if(t.closest("#book")&&cur&&cur.s==="now"){day=0;shows();show("shw",true);$("shw").scrollTop=0;return}
+  if(t.closest("#book")&&cur&&canBook(cur)){day=0;shows();show("shw",true);$("shw").scrollTop=0;return}
   if(t.closest(".tm button")){toast("Seat selection is coming next")}
 });
 $("q").oninput=function(){qs=this.value.trim().toLowerCase();home()};
 var EM="moviemayaofficial@gmail.com";
 var MENU=[["wish","Wishlist"],["share","Share Movie Maya"],["help","Help center"],["about","About us"],["priv","Privacy policy"],["terms","Terms and conditions"]];
 var DOCS={
-about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 1.4</p></div>'],
+about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 1.5</p></div>'],
 help:["Help center",'<div class="doc"><details><summary>How do I book tickets?</summary><p>Open a movie, tap Book tickets, choose a date, theatre and showtime, then pick your seats. Online booking is coming soon.</p></details><details><summary>Can I cancel a booking?</summary><p>Cancellation and refunds depend on the theatre policy shown at the time of booking.</p></details><details><summary>My payment failed. What now?</summary><p>If money was deducted, it is usually refunded by your bank within 5 to 7 working days. Contact us with your booking details if it is not.</p></details><details><summary>I cannot log in.</summary><p>Check your internet connection and try again. If the problem continues, contact us.</p></details><a class="ab" href="mailto:'+EM+'">Contact support</a></div>'],
 priv:["Privacy policy",'<div class="doc"><p>Last updated: December 2026</p><h4>Information we collect</h4><ul><li>Account details such as name and email when you log in with Google</li><li>Your city and the movies you search, view or save</li><li>Booking details such as movie, theatre, showtime and seats</li></ul><h4>How we use it</h4><p>To show movies near you, process bookings, send booking confirmations, improve the app and provide support.</p><h4>Sharing</h4><p>We do not sell your personal information. We share only what is needed with theatres, payment providers and technology services such as Google Firebase to run the service, or when the law requires it.</p><h4>Storage and security</h4><p>Your data is stored securely with Google Firebase. We take reasonable steps to protect it, but no system is completely secure.</p><h4>Your choices</h4><p>You can ask us to access, correct or delete your data by writing to '+EM+'.</p><h4>Children</h4><p>Movie Maya is not meant for children under 13.</p><h4>Changes</h4><p>We may update this policy and will show the new date above.</p></div>'],
 terms:["Terms and conditions",'<div class="doc"><p>Last updated: December 2026</p><h4>Using Movie Maya</h4><p>By using the app you agree to these terms. Please use it lawfully and give correct information.</p><h4>Bookings</h4><p>Tickets are subject to availability and confirmation by the theatre. Showtimes, prices and seats can change.</p><h4>Payments and fees</h4><p>The price shown at checkout includes ticket price, taxes and any convenience fee. Payments are processed by third-party payment providers.</p><h4>Cancellation and refunds</h4><p>These follow the policy of each theatre and are shown before you pay. Some tickets may not be refundable.</p><h4>Your account</h4><p>You are responsible for activity on your account. Misuse such as bulk buying to resell tickets may lead to account suspension.</p><h4>Content</h4><p>Movie names, posters and details belong to their owners. Do not copy or misuse content from the app.</p><h4>Liability</h4><p>Movie Maya is a booking platform. We are not responsible for the quality of the show or for theatre services. Our liability is limited as far as the law allows.</p><h4>Governing law</h4><p>These terms are governed by the laws of India.</p><h4>Contact</h4><p>'+EM+'</p></div>']
