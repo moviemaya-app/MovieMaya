@@ -115,6 +115,9 @@ button,select,input{font:inherit;color:inherit}
 .tk b{display:block;font-size:17px}.tk small{display:block;color:var(--mute);margin-top:3px}
 .tk .sx{margin-top:10px;font-weight:600}
 .tk .id{display:inline-block;margin-top:10px;background:var(--bg);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;letter-spacing:.5px}
+#seat{touch-action:pan-x pan-y}
+.zc{margin-left:auto;display:flex;gap:8px}
+.zc button{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;padding:0}
 </style>
 </head>
 <body>
@@ -164,7 +167,7 @@ button,select,input{font:inherit;color:inherit}
 </section>
 <section class="page" id="seat" aria-label="Select seats">
   <div class="sh"><button class="back" data-x="seat" aria-label="Back">&#8249;</button><b id="seT"></b><small id="seM"></small></div>
-  <div class="lg"><span><i class="st"></i>Available</span><span><i class="st s"></i>Selected</span><span><i class="st b"></i>Booked</span></div>
+  <div class="lg"><span><i class="st"></i>Available</span><span><i class="st s"></i>Selected</span><span><i class="st b"></i>Booked</span><div class="zc"><button id="zm" aria-label="Zoom out">&minus;</button><button id="zp" aria-label="Zoom in">+</button></div></div>
   <div class="sk"><div class="sg" id="sg"></div></div>
   <div style="height:90px"></div>
   <div class="cb"><span id="sI">Select seats</span><button id="sOk" disabled>Confirm booking</button></div>
@@ -278,13 +281,27 @@ function dstr(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate(
 function fmtD(iso){var p=String(iso).split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return DN[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()]}
 function key(x){return String(x).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var ZM=1;
+function setZ(z){ZM=Math.max(.35,Math.min(2.4,z));$("sg").style.zoom=ZM}
+function fitZ(){
+  var g=$("sg");g.style.zoom=1;
+  var w=g.scrollWidth,cw=g.parentNode.clientWidth-8;
+  setZ(w>cw?Math.max(.6,cw/w):1);
+}
+(function(){
+  var el=$("seat"),d0=0,z0=1;
+  function dist(e){var a=e.touches[0],b=e.touches[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+  el.addEventListener("touchstart",function(e){if(e.touches.length===2){d0=dist(e);z0=ZM}},{passive:true});
+  el.addEventListener("touchmove",function(e){if(e.touches.length===2&&d0){e.preventDefault();setZ(z0*dist(e)/d0)}},{passive:false});
+  el.addEventListener("touchend",function(e){if(e.touches.length<2)d0=0},{passive:true});
+})();
 function openSeats(ti,si,tm){
   var t=TH[ti],sh=t&&t.shows&&t.shows[si];if(!sh)return;
   if(!(+t.rows>0&&+t.cols>0)){toast("Seats are not set up for this theatre yet");return}
   S={t:t,sh:sh,tm:tm,date:dstr(selDate()),sel:[],booked:{}};
   S.key=key(t.name+"-"+t.city)+"_"+S.date+"_"+key(tm)+"_"+key(cur.t);
   $("seT").textContent=cur.t;$("seM").textContent=t.name+" · "+fmtD(S.date)+" · "+tm;
-  buildSeats();updBar();show("seat",true);$("seat").scrollTop=0;
+  buildSeats();updBar();show("seat",true);$("seat").scrollTop=0;fitZ();
   refreshBooked();
 }
 function refreshBooked(){
@@ -365,6 +382,8 @@ document.addEventListener("click",function(e){
     if(!window.curUser){toast("Please login to book tickets");openProf();return}
     openSeats(+c.dataset.ti,+c.dataset.si,c.dataset.tm);return
   }
+  if(t.closest("#zp")){setZ(ZM*1.25);return}
+  if(t.closest("#zm")){setZ(ZM/1.25);return}
   if(c=t.closest(".st[data-s]")){pick(c);return}
   if(t.closest("#sOk")){confirmBook();return}
   if(t.closest("[data-k]")){openTix();return}
@@ -374,7 +393,7 @@ $("q").oninput=function(){qs=this.value.trim().toLowerCase();home()};
 var EM="moviemayaofficial@gmail.com";
 var MENU=[["wish","Wishlist"],["share","Share Movie Maya"],["help","Help center"],["about","About us"],["priv","Privacy policy"],["terms","Terms and conditions"]];
 var DOCS={
-about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 1.8</p></div>'],
+about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 1.9</p></div>'],
 help:["Help center",'<div class="doc"><details><summary>How do I book tickets?</summary><p>Open a movie, tap Book tickets, choose a date, theatre and showtime, then pick your seats. Online booking is coming soon.</p></details><details><summary>Can I cancel a booking?</summary><p>Cancellation and refunds depend on the theatre policy shown at the time of booking.</p></details><details><summary>My payment failed. What now?</summary><p>If money was deducted, it is usually refunded by your bank within 5 to 7 working days. Contact us with your booking details if it is not.</p></details><details><summary>I cannot log in.</summary><p>Check your internet connection and try again. If the problem continues, contact us.</p></details><a class="ab" href="mailto:'+EM+'">Contact support</a></div>'],
 priv:["Privacy policy",'<div class="doc"><p>Last updated: December 2026</p><h4>Information we collect</h4><ul><li>Account details such as name and email when you log in with Google</li><li>Your city and the movies you search, view or save</li><li>Booking details such as movie, theatre, showtime and seats</li></ul><h4>How we use it</h4><p>To show movies near you, process bookings, send booking confirmations, improve the app and provide support.</p><h4>Sharing</h4><p>We do not sell your personal information. We share only what is needed with theatres, payment providers and technology services such as Google Firebase to run the service, or when the law requires it.</p><h4>Storage and security</h4><p>Your data is stored securely with Google Firebase. We take reasonable steps to protect it, but no system is completely secure.</p><h4>Your choices</h4><p>You can ask us to access, correct or delete your data by writing to '+EM+'.</p><h4>Children</h4><p>Movie Maya is not meant for children under 13.</p><h4>Changes</h4><p>We may update this policy and will show the new date above.</p></div>'],
 terms:["Terms and conditions",'<div class="doc"><p>Last updated: December 2026</p><h4>Using Movie Maya</h4><p>By using the app you agree to these terms. Please use it lawfully and give correct information.</p><h4>Bookings</h4><p>Tickets are subject to availability and confirmation by the theatre. Showtimes, prices and seats can change.</p><h4>Payments and fees</h4><p>The price shown at checkout includes ticket price, taxes and any convenience fee. Payments are processed by third-party payment providers.</p><h4>Cancellation and refunds</h4><p>These follow the policy of each theatre and are shown before you pay. Some tickets may not be refundable.</p><h4>Your account</h4><p>You are responsible for activity on your account. Misuse such as bulk buying to resell tickets may lead to account suspension.</p><h4>Content</h4><p>Movie names, posters and details belong to their owners. Do not copy or misuse content from the app.</p><h4>Liability</h4><p>Movie Maya is a booking platform. We are not responsible for the quality of the show or for theatre services. Our liability is limited as far as the law allows.</p><h4>Governing law</h4><p>These terms are governed by the laws of India.</p><h4>Contact</h4><p>'+EM+'</p></div>']
