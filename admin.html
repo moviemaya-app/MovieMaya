@@ -37,6 +37,7 @@ h3{margin:26px 0 10px}
     <label>Theatre name</label><input id="tn" type="text">
     <label>City (ex: Hyderabad)</label><input id="tc" type="text">
     <label>Area (ex: Ameerpet)</label><input id="ta" type="text">
+    <div class="two"><div><label>Rows in this theatre (1 to 26)</label><input id="tr" type="number" min="1" max="26" placeholder="ex: 20"></div><div><label>Seats in each row (1 to 40)</label><input id="tcn" type="number" min="1" max="40" placeholder="ex: 28"></div></div>
     <label>Shows, one line per movie: Movie name | times | format | price</label>
     <textarea id="tx" placeholder="Neeli Megham | 10:30 AM, 2:00 PM, 6:30 PM | 2D | 150"></textarea>
     <small id="mh" style="color:#6C7388;display:block;margin-top:6px"></small>
@@ -100,12 +101,13 @@ async function load(){
   });
 }
 function parse(txt){return txt.split("\n").map(function(l){return l.trim()}).filter(Boolean).map(function(l){var p=l.split("|").map(function(x){return x.trim()});return {movie:p[0],times:(p[1]||"").split(",").map(function(x){return x.trim()}).filter(Boolean),format:p[2]||"2D",price:p[3]||""}}).filter(function(x){return x.movie&&x.times.length})}
-function tReset(){editT=null;editTts=0;$("tn").value="";$("tc").value="";$("ta").value="";$("tx").value=""}
+function tReset(){editT=null;editTts=0;$("tn").value="";$("tc").value="";$("ta").value="";$("tx").value="";$("tr").value="";$("tcn").value=""}
 $("trs").onclick=tReset;
 $("tf").onsubmit=async function(e){
   e.preventDefault();
-  var o={name:$("tn").value.trim(),city:$("tc").value.trim(),area:$("ta").value.trim(),shows:parse($("tx").value)};
+  var o={name:$("tn").value.trim(),city:$("tc").value.trim(),area:$("ta").value.trim(),rows:Math.min(26,Math.max(0,Math.floor(+$("tr").value||0))),cols:Math.min(40,Math.max(0,Math.floor(+$("tcn").value||0))),shows:parse($("tx").value)};
   if(!o.name||!o.city){say("Theatre name and city are required");return}
+  if(!o.rows||!o.cols){say("Enter the number of rows and seats in each row for this theatre");return}
   if(!o.shows.length){say("Add at least one show line: Movie name | times | format | price");return}
   var low=MV.map(function(x){return x.toLowerCase()});
   var bad=o.shows.filter(function(x){return low.indexOf(x.movie.toLowerCase())<0}).map(function(x){return x.movie});
@@ -123,9 +125,9 @@ async function loadT(){
   l.forEach(function(x){
     var r=document.createElement("div");r.className="row";
     var a=document.createElement("div"),b=document.createElement("div");
-    a.innerHTML="<b></b><small></small>";a.firstChild.textContent=x.t.name;a.lastChild.textContent=x.t.city+(x.t.area?" · "+x.t.area:"")+" · "+(x.t.shows||[]).length+" movie(s)";
+    a.innerHTML="<b></b><small></small>";a.firstChild.textContent=x.t.name;a.lastChild.textContent=x.t.city+(x.t.area?" · "+x.t.area:"")+" · "+(x.t.shows||[]).length+" movie(s) · "+(x.t.rows&&x.t.cols?x.t.rows+" rows x "+x.t.cols+" seats":"SEAT LAYOUT NOT SET");
     var e=document.createElement("button");e.className="g";e.textContent="Edit";
-    e.onclick=function(){$("tn").value=x.t.name;$("tc").value=x.t.city;$("ta").value=x.t.area||"";
+    e.onclick=function(){$("tn").value=x.t.name;$("tc").value=x.t.city;$("ta").value=x.t.area||"";$("tr").value=x.t.rows||"";$("tcn").value=x.t.cols||"";
       $("tx").value=(x.t.shows||[]).map(function(s){return s.movie+" | "+(s.times||[]).join(", ")+" | "+(s.format||"2D")+" | "+(s.price||"")}).join("\n");
       editT=x.id;editTts=x.t.ts||0;say("Editing theatre: "+x.t.name);$("tf").scrollIntoView()};
     var d=document.createElement("button");d.textContent="Delete";

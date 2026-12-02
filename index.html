@@ -82,7 +82,7 @@ button,select,input{font:inherit;color:inherit}
 .tm{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tm button{border:1px solid var(--ok);color:var(--ok);background:transparent;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
 .tm button.f{border-color:var(--warn);color:var(--warn)}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:30;font-size:14px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:99999;font-size:14px}
 .toast.on{display:block}
 .pu{display:flex;gap:14px;align-items:center;background:var(--card);padding:20px 16px;border-bottom:1px solid var(--line)}
 .pa{background-position:center;background-size:cover;width:56px;height:56px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
@@ -96,6 +96,25 @@ button,select,input{font:inherit;color:inherit}
 .ab{display:block;margin-top:16px;background:var(--brand);color:#fff;border-radius:10px;padding:12px;text-align:center;text-decoration:none;font-weight:700}
 .gr{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:16px}.gr .mv{width:auto}
 .hb{position:absolute;top:14px;right:14px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:20px;cursor:pointer}
+.sk{padding:4px 12px 0;overflow-x:auto}
+.sg{display:inline-block;min-width:100%}
+.scr{text-align:center;font-size:11px;color:var(--mute);letter-spacing:2px;border-top:3px solid var(--mute);border-radius:50% 50% 0 0/12px 12px 0 0;padding-top:6px;margin:6px 0 14px}
+.sr{display:flex;gap:4px;margin-bottom:4px;align-items:center}
+.rl{width:20px;flex:none;position:sticky;left:0;background:var(--bg);font-size:11px;color:var(--mute);z-index:1}
+.st{width:26px;height:26px;flex:none;border:1px solid var(--ok);border-radius:6px;background:transparent;font-size:9px;padding:0;color:var(--ok);cursor:pointer}
+.st.s{background:var(--ok);color:#fff}
+.st.b{background:#C9CCD6;border-color:#C9CCD6;color:transparent;cursor:not-allowed}
+.st.gp{margin-left:14px}
+.lg{display:flex;gap:16px;padding:12px 16px;font-size:12px;color:var(--mute);background:var(--card)}
+.lg span{display:flex;align-items:center;gap:6px}.lg .st{width:16px;height:16px;display:inline-block;pointer-events:none}
+.cb{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;z-index:3}
+.cb span{flex:1;font-weight:700}
+.cb button{border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;padding:13px 18px;font-size:15px;cursor:pointer}
+.cb button:disabled{opacity:.5}
+.tk{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px;padding:14px}
+.tk b{display:block;font-size:17px}.tk small{display:block;color:var(--mute);margin-top:3px}
+.tk .sx{margin-top:10px;font-weight:600}
+.tk .id{display:inline-block;margin-top:10px;background:var(--bg);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -114,7 +133,7 @@ button,select,input{font:inherit;color:inherit}
 <nav class="nav">
   <button class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</button>
   <button data-t="Movies are on the home page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Movies</button>
-  <button data-t="My tickets will appear here"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/></svg>Tickets</button>
+  <button data-k="1"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/></svg>Tickets</button>
   <button data-p="1"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>Profile</button>
 </nav>
 
@@ -142,6 +161,17 @@ button,select,input{font:inherit;color:inherit}
   <div class="sh"><button class="back" data-x="shw" aria-label="Back">&#8249;</button><b id="sT"></b><small id="sM"></small></div>
   <div class="dates" id="dts"></div>
   <div id="ths"></div>
+</section>
+<section class="page" id="seat" aria-label="Select seats">
+  <div class="sh"><button class="back" data-x="seat" aria-label="Back">&#8249;</button><b id="seT"></b><small id="seM"></small></div>
+  <div class="lg"><span><i class="st"></i>Available</span><span><i class="st s"></i>Selected</span><span><i class="st b"></i>Booked</span></div>
+  <div class="sk"><div class="sg" id="sg"></div></div>
+  <div style="height:90px"></div>
+  <div class="cb"><span id="sI">Select seats</span><button id="sOk" disabled>Confirm booking</button></div>
+</section>
+<section class="page" id="tix" aria-label="My tickets">
+  <div class="sh"><button class="back" data-x="tix" aria-label="Back">&#8249;</button><b>My tickets</b></div>
+  <div id="tB"></div>
 </section>
 <div class="toast" id="toast"></div>
 
@@ -194,14 +224,16 @@ function buildHero(){
 }
 buildHero();
 function toast(x){var t=$("toast");t.textContent=x;t.className="toast on";setTimeout(function(){t.className="toast"},2000)}
+var Z=20;
 function show(id,on){
   var el=$(id),was=el.classList.contains("on");
   el.className="page"+(on?" on":"");
-  if(on&&!was)history.pushState({p:id},"");
+  if(on&&!was){el.style.zIndex=++Z;history.pushState({p:id},"")}
 }
 window.addEventListener("popstate",function(){
-  var o=document.querySelectorAll(".page.on");
-  if(o.length)o[o.length-1].className="page";
+  var o=document.querySelectorAll(".page.on"),top=null;
+  o.forEach(function(e){if(!top||(+e.style.zIndex||0)>=(+top.style.zIndex||0))top=e});
+  if(top)top.className="page";
 });
 function detail(m){
   cur=m;$("dB").style.background=bgOf(m,160);$("dT").textContent=m.img?"":m.t;
@@ -227,18 +259,96 @@ function shows(){
   TH.forEach(function(t){
     if(t.city!==cs.value)return;
     var sh=[];
-    (t.shows||[]).forEach(function(x){
+    (t.shows||[]).forEach(function(x,si){
       if(String(x.movie||"").toLowerCase()!==m.t.toLowerCase())return;
       var tt=(x.times||[]).filter(upcoming).sort(function(a,b){return toMin(a)-toMin(b)});
-      if(tt.length)sh.push({format:x.format,price:x.price,times:tt});
+      if(tt.length)sh.push({format:x.format,price:x.price,times:tt,si:si});
     });
     if(sh.length)l.push({t:t,s:sh});
   });
   $("ths").innerHTML=l.length?l.map(function(x){
     return '<div class="th"><b>'+x.t.name+'</b><small>'+(x.t.area||x.t.city)+'</small>'+x.s.map(function(sh){
-      return '<div class="tm" style="margin-top:12px;align-items:center"><small style="width:100%">'+(sh.format||"2D")+(sh.price?" · ₹"+sh.price:"")+'</small>'+(sh.times||[]).map(function(tm){return '<button>'+tm+'</button>'}).join("")+'</div>';
+      return '<div class="tm" style="margin-top:12px;align-items:center"><small style="width:100%">'+(sh.format||"2D")+(sh.price?" · ₹"+sh.price:"")+'</small>'+(sh.times||[]).map(function(tm){return '<button data-ti="'+TH.indexOf(x.t)+'" data-si="'+sh.si+'" data-tm="'+tm+'">'+tm+'</button>'}).join("")+'</div>';
     }).join("")+'</div>';
   }).join(""):'<p class="none">'+(isToday()?"No more shows today in "+cs.value+". Try another date.":"No shows available in "+cs.value+" on this date yet.")+'</p>';
+}
+var S=null,DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function p2(n){return n<10?"0"+n:""+n}
+function dstr(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function fmtD(iso){var p=String(iso).split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return DN[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()]}
+function key(x){return String(x).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function openSeats(ti,si,tm){
+  var t=TH[ti],sh=t&&t.shows&&t.shows[si];if(!sh)return;
+  if(!(+t.rows>0&&+t.cols>0)){toast("Seats are not set up for this theatre yet");return}
+  S={t:t,sh:sh,tm:tm,date:dstr(selDate()),sel:[],booked:{}};
+  S.key=key(t.name+"-"+t.city)+"_"+S.date+"_"+key(tm)+"_"+key(cur.t);
+  $("seT").textContent=cur.t;$("seM").textContent=t.name+" · "+fmtD(S.date)+" · "+tm;
+  buildSeats();updBar();show("seat",true);$("seat").scrollTop=0;
+  refreshBooked();
+}
+function refreshBooked(){
+  var k=S&&S.key;if(!k||!window.fbBooked)return;
+  window.fbBooked(k).then(function(l){
+    if(!S||S.key!==k)return;
+    S.booked={};l.forEach(function(x){S.booked[x]=1});
+    S.sel=S.sel.filter(function(x){return !S.booked[x]});
+    buildSeats();updBar();
+  }).catch(function(){toast("Could not load booked seats")});
+}
+function buildSeats(){
+  var t=S.t,R=Math.min(26,+t.rows),C=Math.min(40,+t.cols),h="";
+  for(var r=0;r<R;r++){
+    var L=String.fromCharCode(65+r);
+    h+='<div class="sr"><span class="rl">'+L+'</span>';
+    for(var c=1;c<=C;c++){
+      var id=L+c;
+      h+='<button class="st'+(S.booked[id]?" b":"")+(S.sel.indexOf(id)>-1?" s":"")+(c===Math.floor(C/2)+1?" gp":"")+'" data-s="'+id+'" aria-label="Seat '+id+'">'+c+'</button>';
+    }
+    h+='</div>';
+  }
+  $("sg").innerHTML='<div class="scr">SCREEN THIS WAY</div>'+h;
+}
+function updBar(){
+  var n=S.sel.length,tot=n*(Number(S.sh.price)||0);
+  $("sI").textContent=n?n+" seat"+(n>1?"s":"")+" · ₹"+tot:"Select seats";
+  $("sOk").disabled=!n;
+}
+function pick(b){
+  var id=b.dataset.s;if(!S||S.booked[id])return;
+  var i=S.sel.indexOf(id);
+  if(i>-1){S.sel.splice(i,1);b.classList.remove("s")}
+  else{if(S.sel.length>=10){toast("Maximum 10 seats per booking");return}S.sel.push(id);b.classList.add("s")}
+  updBar();
+}
+async function confirmBook(){
+  if(!S||!S.sel.length)return;
+  if(!window.curUser){toast("Please login to book tickets");return}
+  var btn=$("sOk");btn.disabled=true;btn.textContent="Booking...";
+  var price=Number(S.sh.price)||0;
+  var seats=S.sel.slice().sort(function(a,b){return a.charCodeAt(0)-b.charCodeAt(0)||parseInt(a.slice(1))-parseInt(b.slice(1))});
+  var bk={movie:cur.t,lang:cur.lang,theatre:S.t.name,city:S.t.city,area:S.t.area||"",date:S.date,time:S.tm,format:S.sh.format||"2D",price:price,seats:seats,total:seats.length*price,status:"confirmed",showKey:S.key,ts:Date.now()};
+  try{
+    await window.fbBook(bk);
+    btn.textContent="Confirm booking";
+    toast("Booking confirmed");
+    history.back();setTimeout(openTix,200);
+  }catch(e){
+    btn.textContent="Confirm booking";btn.disabled=false;
+    toast(e&&e.code==="permission-denied"?"Some seats were just booked. Please pick other seats.":"Booking failed. Please try again.");
+    refreshBooked();
+  }
+}
+function openTix(){
+  show("tix",true);var B=$("tB");
+  if(!window.curUser){B.innerHTML='<p class="none">Login to see your tickets.</p><div style="padding:0 12px"><button class="ab" data-go="1" style="width:100%;border:0;font:inherit;font-weight:700;cursor:pointer">Go to Profile</button></div>';return}
+  B.innerHTML='<p class="none">Loading tickets...</p>';
+  window.fbMine().then(function(l){
+    if(!l.length){B.innerHTML='<p class="none">No bookings yet. Book your first movie!</p>';return}
+    B.innerHTML=l.map(function(x){
+      return '<div class="tk"><b>'+esc(x.movie)+'</b><small>'+esc(x.theatre)+(x.area?", "+esc(x.area):"")+' · '+esc(x.city)+'</small><small>'+fmtD(x.date)+' · '+esc(x.time)+' · '+esc(x.format)+'</small><div class="sx">Seats: '+(x.seats||[]).map(esc).join(", ")+'</div><small>Total ₹'+esc(x.total)+'</small><span class="id">MM'+esc(String(x.id).slice(0,6).toUpperCase())+'</span></div>';
+    }).join("");
+  }).catch(function(){B.innerHTML='<p class="none">Could not load tickets.</p>'});
 }
 document.addEventListener("click",function(e){
   var t=e.target,c;
@@ -251,13 +361,20 @@ document.addEventListener("click",function(e){
   if(c=t.closest("[data-d]")){day=+c.dataset.d;shows();return}
   if(c=t.closest(".nav button[data-t]")){toast(c.dataset.t);return}
   if(t.closest("#book")&&cur&&canBook(cur)){day=0;shows();show("shw",true);$("shw").scrollTop=0;return}
-  if(t.closest(".tm button")){toast("Seat selection is coming next")}
+  if(c=t.closest(".tm button[data-tm]")){
+    if(!window.curUser){toast("Please login to book tickets");openProf();return}
+    openSeats(+c.dataset.ti,+c.dataset.si,c.dataset.tm);return
+  }
+  if(c=t.closest(".st[data-s]")){pick(c);return}
+  if(t.closest("#sOk")){confirmBook();return}
+  if(t.closest("[data-k]")){openTix();return}
+  if(t.closest("[data-go]")){history.back();setTimeout(openProf,200);return}
 });
 $("q").oninput=function(){qs=this.value.trim().toLowerCase();home()};
 var EM="moviemayaofficial@gmail.com";
 var MENU=[["wish","Wishlist"],["share","Share Movie Maya"],["help","Help center"],["about","About us"],["priv","Privacy policy"],["terms","Terms and conditions"]];
 var DOCS={
-about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 1.6</p></div>'],
+about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 1.8</p></div>'],
 help:["Help center",'<div class="doc"><details><summary>How do I book tickets?</summary><p>Open a movie, tap Book tickets, choose a date, theatre and showtime, then pick your seats. Online booking is coming soon.</p></details><details><summary>Can I cancel a booking?</summary><p>Cancellation and refunds depend on the theatre policy shown at the time of booking.</p></details><details><summary>My payment failed. What now?</summary><p>If money was deducted, it is usually refunded by your bank within 5 to 7 working days. Contact us with your booking details if it is not.</p></details><details><summary>I cannot log in.</summary><p>Check your internet connection and try again. If the problem continues, contact us.</p></details><a class="ab" href="mailto:'+EM+'">Contact support</a></div>'],
 priv:["Privacy policy",'<div class="doc"><p>Last updated: December 2026</p><h4>Information we collect</h4><ul><li>Account details such as name and email when you log in with Google</li><li>Your city and the movies you search, view or save</li><li>Booking details such as movie, theatre, showtime and seats</li></ul><h4>How we use it</h4><p>To show movies near you, process bookings, send booking confirmations, improve the app and provide support.</p><h4>Sharing</h4><p>We do not sell your personal information. We share only what is needed with theatres, payment providers and technology services such as Google Firebase to run the service, or when the law requires it.</p><h4>Storage and security</h4><p>Your data is stored securely with Google Firebase. We take reasonable steps to protect it, but no system is completely secure.</p><h4>Your choices</h4><p>You can ask us to access, correct or delete your data by writing to '+EM+'.</p><h4>Children</h4><p>Movie Maya is not meant for children under 13.</p><h4>Changes</h4><p>We may update this policy and will show the new date above.</p></div>'],
 terms:["Terms and conditions",'<div class="doc"><p>Last updated: December 2026</p><h4>Using Movie Maya</h4><p>By using the app you agree to these terms. Please use it lawfully and give correct information.</p><h4>Bookings</h4><p>Tickets are subject to availability and confirmation by the theatre. Showtimes, prices and seats can change.</p><h4>Payments and fees</h4><p>The price shown at checkout includes ticket price, taxes and any convenience fee. Payments are processed by third-party payment providers.</p><h4>Cancellation and refunds</h4><p>These follow the policy of each theatre and are shown before you pay. Some tickets may not be refundable.</p><h4>Your account</h4><p>You are responsible for activity on your account. Misuse such as bulk buying to resell tickets may lead to account suspension.</p><h4>Content</h4><p>Movie names, posters and details belong to their owners. Do not copy or misuse content from the app.</p><h4>Liability</h4><p>Movie Maya is a booking platform. We are not responsible for the quality of the show or for theatre services. Our liability is limited as far as the law allows.</p><h4>Governing law</h4><p>These terms are governed by the laws of India.</p><h4>Contact</h4><p>'+EM+'</p></div>']
@@ -284,10 +401,27 @@ if("serviceWorker" in navigator){window.addEventListener("load",function(){navig
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs,writeBatch,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 var app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),user=null;
 var $$=function(i){return document.getElementById(i)};
+window.fbBooked=async function(k){
+  var s=await getDocs(query(collection(db,"seats"),where("showKey","==",k))),l=[];
+  s.forEach(function(d){l.push(d.data().seat)});return l;
+};
+window.fbBook=async function(b){
+  if(!user)throw {code:"no-user"};
+  b.uid=user.uid;b.userName=user.displayName||"";b.userEmail=user.email||"";
+  var ref=doc(collection(db,"bookings")),batch=writeBatch(db);
+  batch.set(ref,b);
+  b.seats.forEach(function(x){batch.set(doc(db,"seats",b.showKey+"_"+x),{showKey:b.showKey,seat:x,ts:b.ts})});
+  await batch.commit();return ref.id;
+};
+window.fbMine=async function(){
+  var s=await getDocs(query(collection(db,"bookings"),where("uid","==",user.uid))),l=[];
+  s.forEach(function(d){var x=d.data();x.id=d.id;l.push(x)});
+  l.sort(function(a,b){return (b.ts||0)-(a.ts||0)});return l;
+};
 window.syncWish=function(list){if(user)setDoc(doc(db,"users",user.uid),{wish:list},{merge:true}).catch(function(){})};
 $$("lb").onclick=function(){
   if(user){try{localStorage.removeItem("mm_wish")}catch(e){}signOut(auth);return}
@@ -307,7 +441,7 @@ getDocs(collection(db,"movies")).then(function(snap){
   ready=true;buildHero();home();
 }).catch(function(){ready=true;home()});
 onAuthStateChanged(auth,async function(u){
-  user=u;var pa=$$("pa");
+  user=u;window.curUser=u;var pa=$$("pa");
   if(u){
     $$("pn").textContent=u.displayName||"Movie Maya user";$$("ps").textContent=u.email;$$("lb").textContent="Log out";
     if(u.photoURL){pa.style.backgroundImage="url("+u.photoURL+")";pa.textContent=""}
