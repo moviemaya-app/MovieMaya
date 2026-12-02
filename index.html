@@ -146,16 +146,8 @@ button,select,input{font:inherit;color:inherit}
 <div class="toast" id="toast"></div>
 
 <script>
-var M=[
-{t:"Neeli Megham",lang:"Telugu",g:"Drama",r:"8.4",v:"12.3K",d:"2h 28m",yr:"2026",cert:"U/A",a:"#2B2D8F",b:"#D6336C",dir:"R. Sathya Varma",cast:"Aditya Rao, Keerthana, Suresh Babu",desc:"A schoolteacher returns to his drought-hit village and gathers neighbours to bring water back to their fields. A warm, emotional story about hope, family and standing together.",s:"now"},
-{t:"Aakasha Veedhi",lang:"Telugu",g:"Romance",r:"7.9",v:"8.1K",d:"2h 15m",yr:"2026",cert:"U",a:"#0B5C8A",b:"#2EC4B6",dir:"Meghana Reddy",cast:"Nikhil Varma, Divya Sree",desc:"Two strangers on the same morning train from Vijayawada to Hyderabad keep missing each other, until one rainy evening changes everything.",s:"now"},
-{t:"Veera Dhairya",lang:"Telugu",g:"Action",r:"8.1",v:"15.6K",d:"2h 40m",yr:"2026",cert:"U/A",a:"#8A1C1C",b:"#F08A24",dir:"K. Prasad",cast:"Ravi Teja Naidu, Anjali Devi",desc:"A retired army officer is pulled back into duty when his town is threatened by a smuggling gang. Big action, big heart.",s:"now"},
-{t:"Rangula Ratnam",lang:"Hindi",g:"Comedy",r:"7.5",v:"5.2K",d:"2h 05m",yr:"2026",cert:"U",a:"#A62B84",b:"#F2A33A",dir:"Anil Mehra",cast:"Rohan Kapoor, Simran Joshi",desc:"A wedding planner has three days to fix one disastrous wedding, with two rival families, one runaway groom and a very loud band.",s:"now"},
-{t:"Midnight Lane",lang:"English",g:"Thriller",r:"8.0",v:"9.7K",d:"1h 58m",yr:"2025",cert:"U/A",a:"#141A2B",b:"#51648A",dir:"Daniel Frost",cast:"Elena Ward, Marcus Hale",desc:"A night-shift taxi driver picks up a passenger who knows far too much about him, and the ride only gets stranger.",s:"now"},
-{t:"Mayavi",lang:"Tamil",g:"Fantasy",r:"8.6",v:"11.0K",d:"2h 33m",yr:"2026",cert:"U",a:"#16664B",b:"#A8D84A",dir:"Karthik Subbu",cast:"Vikram Raj, Nila Kumar",desc:"A village girl discovers a hidden forest where every story told around the fire comes alive. A magical adventure for the whole family.",s:"now"},
-{t:"Sankranthi Sandhadi",lang:"Telugu",g:"Family",r:"",v:"",d:"2h 20m",yr:"2027",cert:"U",a:"#B8501B",b:"#F5C542",dir:"V. Lakshmi Narayana",cast:"Prabhas Raju, Sneha Varma",desc:"Three generations return to the family home for Sankranthi, and old secrets come out along with the sweets.",s:"soon",rel:"Jan 14"},
-{t:"Kalam Maarindi",lang:"Telugu",g:"Drama",r:"",v:"",d:"2h 10m",yr:"2027",cert:"U/A",a:"#4A2A8C",b:"#E87AA8",dir:"S. Anitha",cast:"Rahul Dev, Priya Anand",desc:"A small-town journalist takes on a powerful landlord and finds that the truth costs more than she expected.",s:"soon",rel:"Jan 26"}
-];
+var M=[],ready=false;
+try{M=JSON.parse(localStorage.getItem("mm_movies")||"[]")}catch(e){M=[]}
 var places={"Hyderabad":["Maya Cinemas: Ameerpet","Star Screens: Kukatpally","Grand Plex: Gachibowli"],"Vijayawada":["Maya Cinemas: Benz Circle","Lotus Theatre: MG Road"],"Visakhapatnam":["Sea View Cinemas: Beach Road","Maya Plex: Dwaraka Nagar"],"Tirupati":["Sri Venkata Theatre","Maya Cinemas: Air Bypass Road"],"Warangal":["Kakatiya Screens","Maya Cinemas: Hanamkonda"]};
 var T=["10:30 AM","1:45 PM","6:30 PM","9:45 PM"],L=["All","Telugu","Hindi","Tamil","Kannada","Malayalam","English"],lang="All",qs="",day=0,cur=null;
 var $=function(i){return document.getElementById(i)},cs=$("city");
@@ -172,9 +164,9 @@ function rail(id,title,list,chips){
 function home(){
   var f=function(m){return m.t.toLowerCase().indexOf(qs)>-1};
   var now=M.filter(function(m){return m.s==="now"&&f(m)&&(lang==="All"||m.lang===lang)});
-  $("hero").style.display=qs?"none":"flex";
+  $("hero").style.display=(qs||!$("hero").innerHTML)?"none":"flex";
   rail("rec","Recommended movies",now,true);
-  if(!now.length)$("rec").innerHTML+='<p class="none">No movies found. Try another language or search.</p>';
+  if(!now.length)$("rec").innerHTML+='<p class="none">'+(M.length?"No movies found. Try another language or search.":(ready?"No movies yet. Please check back soon.":"Loading movies..."))+'</p>';
   rail("soon","Coming soon",M.filter(function(m){return m.s==="soon"&&f(m)}),false);
 }
 function buildHero(){
@@ -267,11 +259,11 @@ $$("lb").onclick=function(){
 };
 getDocs(collection(db,"movies")).then(function(snap){
   var l=[];snap.forEach(function(d){l.push(d.data())});
-  if(!l.length)return;
   l.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
   M.splice(0,M.length);l.forEach(function(x){M.push(x)});
-  buildHero();home();
-}).catch(function(){});
+  try{localStorage.setItem("mm_movies",JSON.stringify(l))}catch(e){}
+  ready=true;buildHero();home();
+}).catch(function(){ready=true;home()});
 onAuthStateChanged(auth,async function(u){
   user=u;var pa=$$("pa");
   if(u){
