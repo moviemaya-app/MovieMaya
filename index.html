@@ -118,6 +118,9 @@ button,select,input{font:inherit;color:inherit}
 #seat{touch-action:pan-x pan-y}
 .zc{margin-left:auto;display:flex;gap:8px}
 .zc button{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;padding:0}
+.tk .cx{margin-top:12px;border:1px solid var(--brand);color:var(--brand);background:transparent;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+.tk.cn{opacity:.65}.tk .cl{display:block;color:var(--brand);font-weight:700;margin-top:8px}
+.nt{padding:8px 16px;font-size:12px;font-weight:600;color:var(--brand);background:var(--card);border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -168,6 +171,7 @@ button,select,input{font:inherit;color:inherit}
 <section class="page" id="seat" aria-label="Select seats">
   <div class="sh"><button class="back" data-x="seat" aria-label="Back">&#8249;</button><b id="seT"></b><small id="seM"></small></div>
   <div class="lg"><span><i class="st"></i>Available</span><span><i class="st s"></i>Selected</span><span><i class="st b"></i>Booked</span></div>
+  <p class="nt">Tickets once booked cannot be cancelled or refunded.</p>
   <div class="sk"><div class="sg" id="sg"></div></div>
   <div style="height:90px"></div>
   <div class="cb"><span id="sI">Select seats</span><button id="sOk" disabled>Confirm booking</button></div>
@@ -356,16 +360,21 @@ async function confirmBook(){
     refreshBooked();
   }
 }
+var MY=[];
+function renderTix(){
+  var B=$("tB");
+  if(!MY.length){B.innerHTML='<p class="none">No bookings yet. Book your first movie!</p>';return}
+  B.innerHTML=MY.map(function(x,i){
+    var c=x.status==="cancelled";
+    return '<div class="tk'+(c?" cn":"")+'"><b>'+esc(x.movie)+'</b><small>'+esc(x.theatre)+(x.area?", "+esc(x.area):"")+' · '+esc(x.city)+'</small><small>'+fmtD(x.date)+' · '+esc(x.time)+' · '+esc(x.format)+'</small><div class="sx">Seats: '+(x.seats||[]).map(esc).join(", ")+'</div><small>Total ₹'+esc(x.total)+'</small><span class="id">MM'+esc(String(x.id).slice(0,6).toUpperCase())+'</span>'+
+      (c?'<span class="cl">CANCELLED</span>':'<small style="margin-top:8px;font-weight:600">Non-cancellable · Non-refundable</small>')+'</div>';
+  }).join("");
+}
 function openTix(){
   show("tix",true);var B=$("tB");
   if(!window.curUser){B.innerHTML='<p class="none">Login to see your tickets.</p><div style="padding:0 12px"><button class="ab" data-go="1" style="width:100%;border:0;font:inherit;font-weight:700;cursor:pointer">Go to Profile</button></div>';return}
   B.innerHTML='<p class="none">Loading tickets...</p>';
-  window.fbMine().then(function(l){
-    if(!l.length){B.innerHTML='<p class="none">No bookings yet. Book your first movie!</p>';return}
-    B.innerHTML=l.map(function(x){
-      return '<div class="tk"><b>'+esc(x.movie)+'</b><small>'+esc(x.theatre)+(x.area?", "+esc(x.area):"")+' · '+esc(x.city)+'</small><small>'+fmtD(x.date)+' · '+esc(x.time)+' · '+esc(x.format)+'</small><div class="sx">Seats: '+(x.seats||[]).map(esc).join(", ")+'</div><small>Total ₹'+esc(x.total)+'</small><span class="id">MM'+esc(String(x.id).slice(0,6).toUpperCase())+'</span></div>';
-    }).join("");
-  }).catch(function(){B.innerHTML='<p class="none">Could not load tickets.</p>'});
+  window.fbMine().then(function(l){MY=l;renderTix()}).catch(function(){B.innerHTML='<p class="none">Could not load tickets.</p>'});
 }
 document.addEventListener("click",function(e){
   var t=e.target,c;
@@ -391,10 +400,10 @@ $("q").oninput=function(){qs=this.value.trim().toLowerCase();home()};
 var EM="moviemayaofficial@gmail.com";
 var MENU=[["wish","Wishlist"],["share","Share Movie Maya"],["help","Help center"],["about","About us"],["priv","Privacy policy"],["terms","Terms and conditions"]];
 var DOCS={
-about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 2.0</p></div>'],
-help:["Help center",'<div class="doc"><details><summary>How do I book tickets?</summary><p>Open a movie, tap Book tickets, choose a date, theatre and showtime, then pick your seats. Online booking is coming soon.</p></details><details><summary>Can I cancel a booking?</summary><p>Cancellation and refunds depend on the theatre policy shown at the time of booking.</p></details><details><summary>My payment failed. What now?</summary><p>If money was deducted, it is usually refunded by your bank within 5 to 7 working days. Contact us with your booking details if it is not.</p></details><details><summary>I cannot log in.</summary><p>Check your internet connection and try again. If the problem continues, contact us.</p></details><a class="ab" href="mailto:'+EM+'">Contact support</a></div>'],
+about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 2.2</p></div>'],
+help:["Help center",'<div class="doc"><details><summary>How do I book tickets?</summary><p>Open a movie, tap Book tickets, choose a date, theatre and showtime, then pick your seats. Online booking is coming soon.</p></details><details><summary>Can I cancel a booking?</summary><p>No. All tickets are non-cancellable and non-refundable. If a show is cancelled by the theatre, please contact us.</p></details><details><summary>My payment failed. What now?</summary><p>If money was deducted, it is usually refunded by your bank within 5 to 7 working days. Contact us with your booking details if it is not.</p></details><details><summary>I cannot log in.</summary><p>Check your internet connection and try again. If the problem continues, contact us.</p></details><a class="ab" href="mailto:'+EM+'">Contact support</a></div>'],
 priv:["Privacy policy",'<div class="doc"><p>Last updated: December 2026</p><h4>Information we collect</h4><ul><li>Account details such as name and email when you log in with Google</li><li>Your city and the movies you search, view or save</li><li>Booking details such as movie, theatre, showtime and seats</li></ul><h4>How we use it</h4><p>To show movies near you, process bookings, send booking confirmations, improve the app and provide support.</p><h4>Sharing</h4><p>We do not sell your personal information. We share only what is needed with theatres, payment providers and technology services such as Google Firebase to run the service, or when the law requires it.</p><h4>Storage and security</h4><p>Your data is stored securely with Google Firebase. We take reasonable steps to protect it, but no system is completely secure.</p><h4>Your choices</h4><p>You can ask us to access, correct or delete your data by writing to '+EM+'.</p><h4>Children</h4><p>Movie Maya is not meant for children under 13.</p><h4>Changes</h4><p>We may update this policy and will show the new date above.</p></div>'],
-terms:["Terms and conditions",'<div class="doc"><p>Last updated: December 2026</p><h4>Using Movie Maya</h4><p>By using the app you agree to these terms. Please use it lawfully and give correct information.</p><h4>Bookings</h4><p>Tickets are subject to availability and confirmation by the theatre. Showtimes, prices and seats can change.</p><h4>Payments and fees</h4><p>The price shown at checkout includes ticket price, taxes and any convenience fee. Payments are processed by third-party payment providers.</p><h4>Cancellation and refunds</h4><p>These follow the policy of each theatre and are shown before you pay. Some tickets may not be refundable.</p><h4>Your account</h4><p>You are responsible for activity on your account. Misuse such as bulk buying to resell tickets may lead to account suspension.</p><h4>Content</h4><p>Movie names, posters and details belong to their owners. Do not copy or misuse content from the app.</p><h4>Liability</h4><p>Movie Maya is a booking platform. We are not responsible for the quality of the show or for theatre services. Our liability is limited as far as the law allows.</p><h4>Governing law</h4><p>These terms are governed by the laws of India.</p><h4>Contact</h4><p>'+EM+'</p></div>']
+terms:["Terms and conditions",'<div class="doc"><p>Last updated: December 2026</p><h4>Using Movie Maya</h4><p>By using the app you agree to these terms. Please use it lawfully and give correct information.</p><h4>Bookings</h4><p>Tickets are subject to availability and confirmation by the theatre. Showtimes, prices and seats can change.</p><h4>Payments and fees</h4><p>The price shown at checkout includes ticket price, taxes and any convenience fee. Payments are processed by third-party payment providers.</p><h4>Cancellation and refunds</h4><p>All bookings are final. Tickets cannot be cancelled, changed or refunded once booked. If a show is cancelled by the theatre, please contact us and we will help you.</p><h4>Your account</h4><p>You are responsible for activity on your account. Misuse such as bulk buying to resell tickets may lead to account suspension.</p><h4>Content</h4><p>Movie names, posters and details belong to their owners. Do not copy or misuse content from the app.</p><h4>Liability</h4><p>Movie Maya is a booking platform. We are not responsible for the quality of the show or for theatre services. Our liability is limited as far as the law allows.</p><h4>Governing law</h4><p>These terms are governed by the laws of India.</p><h4>Contact</h4><p>'+EM+'</p></div>']
 };
 function has(m){try{return JSON.parse(localStorage.getItem("mm_wish")||"[]").indexOf(m.t)>-1}catch(e){return false}}
 function wishList(){try{return JSON.parse(localStorage.getItem("mm_wish")||"[]")}catch(e){return[]}}
@@ -431,7 +440,7 @@ window.fbBook=async function(b){
   b.uid=user.uid;b.userName=user.displayName||"";b.userEmail=user.email||"";
   var ref=doc(collection(db,"bookings")),batch=writeBatch(db);
   batch.set(ref,b);
-  b.seats.forEach(function(x){batch.set(doc(db,"seats",b.showKey+"_"+x),{showKey:b.showKey,seat:x,ts:b.ts})});
+  b.seats.forEach(function(x){batch.set(doc(db,"seats",b.showKey+"_"+x),{showKey:b.showKey,seat:x,ts:b.ts,b:ref.id})});
   await batch.commit();return ref.id;
 };
 window.fbMine=async function(){
