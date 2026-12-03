@@ -46,11 +46,15 @@ h3{margin:26px 0 10px}
   </form>
   <h3>Theatres in app</h3>
   <div id="tlist"></div>
+  <h3>Bookings</h3>
+  <div class="row"><small id="bs" style="color:#1C2030;font-weight:600">Loading...</small></div>
+  <label>Filter by show date (optional)</label><input id="bd" type="date">
+  <div id="blist" style="margin-top:12px"></div>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,getDocs,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,getDocs,setDoc,deleteDoc,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 var ADMIN="moviemayaofficial@gmail.com";
 var MV=[],editT=null,editTts=0;
@@ -135,13 +139,34 @@ async function loadT(){
     b.append(e,d);r.append(a,b);$("tlist").append(r);
   });
 }
+var BK=[];
+async function loadB(){
+  var s=await getDocs(query(collection(db,"bookings"),orderBy("ts","desc"),limit(200)));
+  BK=[];s.forEach(function(d){var x=d.data();x.id=d.id;BK.push(x)});drawB();
+}
+function drawB(){
+  var f=$("bd").value,l=f?BK.filter(function(x){return x.date===f}):BK,seats=0,rev=0;
+  l.forEach(function(x){seats+=(x.seats||[]).length;rev+=Number(x.total)||0});
+  $("bs").textContent=l.length+" bookings, "+seats+" seats, Rs "+rev+(f?" (show date "+f+")":" (latest 200)");
+  $("blist").innerHTML="";
+  if(!l.length){$("blist").textContent="No bookings yet.";return}
+  l.forEach(function(x){
+    var r=document.createElement("div"),a=document.createElement("div"),b=document.createElement("b");
+    r.className="row";
+    b.textContent=x.movie+" · MM"+String(x.id).slice(0,6).toUpperCase();
+    function line(t){var s=document.createElement("small");s.textContent=t;return s}
+    a.append(b,line(x.theatre+" · "+x.date+" · "+x.time),line("Seats: "+(x.seats||[]).join(", ")+" · Rs "+x.total),line((x.userName||"")+" "+(x.userEmail||"")));
+    r.append(a);$("blist").append(r);
+  });
+}
+$("bd").onchange=drawB;
 $("lb").onclick=function(){
   if(user){signOut(auth);return}
   signInWithPopup(auth,new GoogleAuthProvider()).catch(function(e){say("Login failed: "+e.code)});
 };
 onAuthStateChanged(auth,function(u){
   user=u;$("lb").textContent=u?"Log out":"Login with Google";
-  if(u&&u.email&&u.email.toLowerCase()===ADMIN){$("app").hidden=false;say("");build();reset();load().then(loadT).catch(function(e){say("Could not load: "+e.code)})}
+  if(u&&u.email&&u.email.toLowerCase()===ADMIN){$("app").hidden=false;say("");build();reset();load().then(loadT).then(loadB).catch(function(e){say("Could not load: "+e.code)})}
   else{$("app").hidden=true;say(u?"Not authorised: "+u.email+". Log out and use the admin account.":"Login with the admin Google account to manage movies.")}
 });
 </script>
