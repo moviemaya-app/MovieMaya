@@ -138,6 +138,28 @@ button,select,input{font:inherit;color:inherit}
 .qr svg{width:190px;height:190px;background:#fff;padding:6px;border-radius:12px;border:1px solid var(--line)}
 .tcB .bid{letter-spacing:2px;margin:10px 0 4px}
 .tk{cursor:pointer}
+.tc2{margin:16px;background:var(--card);border-radius:24px;box-shadow:0 8px 28px rgba(20,24,40,.14);overflow:hidden;border:1px solid var(--line)}
+.t2a{display:flex;gap:14px;padding:18px 12px 16px 16px}
+.t2p{width:92px;height:122px;border-radius:12px;flex:none;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:12px;line-height:1.1;padding:6px;position:relative;overflow:hidden;word-break:break-word}
+.t2p span{position:relative}
+.t2i{flex:1;min-width:0}
+.t2i b{display:block;font-size:20px;line-height:1.15;margin-bottom:6px;letter-spacing:-.3px}
+.t2i div{color:var(--mute);font-size:14px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2v{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;color:var(--mute);letter-spacing:1.5px;font-weight:700;flex:none}
+.t2d{position:relative;padding:0 18px}
+.t2d:before,.t2d:after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--bg)}
+.t2d:before{left:-11px}.t2d:after{right:-11px}
+.t2n{background:var(--bg);border-radius:14px;text-align:center;padding:13px 10px;font-size:14px}
+.t2b{display:flex;gap:16px;padding:18px;align-items:center}
+.t2q{flex:none}.t2q svg{width:120px;height:120px;background:#fff;padding:4px;border-radius:8px;display:block}
+.t2r{flex:1;text-align:center;min-width:0}
+.t2r small{display:block;color:var(--mute);font-size:14px}
+.t2r .big{display:block;font-size:24px;font-weight:700;margin:6px 0 2px;word-break:break-word;line-height:1.2}
+.t2r .bkid{display:block;font-size:12px;font-weight:700;margin-top:10px;letter-spacing:.5px}
+.t2f{background:var(--bg);text-align:center;padding:14px;color:var(--mute);font-size:14px}
+.t2t{display:flex;justify-content:space-between;padding:16px 18px;font-weight:600}
+.fv{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 16px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--ink);font-weight:600;text-decoration:none}
+.fv svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2}
 </style>
 </head>
 <body>
@@ -1604,13 +1626,17 @@ function showTicket(x){
   var mv=M.filter(function(m){return String(m.t).toLowerCase()===String(x.movie).toLowerCase()})[0];
   var bg=mv?bgOf(mv,160):"linear-gradient(160deg,#2B2D8F,#D6336C)";
   var seats=x.seats||[],c=x.status==="cancelled";
-  $("tkB").innerHTML='<div class="tc"><div class="tcH" style="background:'+bg+'"><b>'+esc(x.movie)+'</b><small>'+esc(x.lang||"")+(x.lang?" · ":"")+esc(x.format||"2D")+'</small></div>'+
-    '<div class="tcB"><div class="g2"><div><small>DATE</small><b>'+fmtD(x.date)+'</b></div><div><small>TIME</small><b>'+esc(x.time)+'</b></div></div>'+
-    '<div class="tcr"><small>THEATRE</small><b>'+esc(x.theatre)+'</b><small>'+esc(x.area?x.area+", ":"")+esc(x.city)+'</small></div>'+
-    '<div class="tcr"><small>SEATS ('+seats.length+')</small><b class="sbk">'+seats.map(esc).join(", ")+'</b></div>'+
-    '<div class="perf"></div>'+
-    '<div class="qr">'+(c?'<b style="color:var(--brand)">CANCELLED</b>':qrSvg("MM:"+x.id))+'<b class="bid">'+esc(codeOf(x))+'</b><small>Show this QR at the theatre entrance</small></div>'+
-    '<div class="tcr" style="text-align:center;margin:16px 0 0"><small>TOTAL ₹'+esc(x.total)+'</small><small>Non-cancellable · Non-refundable</small></div></div></div>'+
+  var q=encodeURIComponent((x.theatre||"")+" "+(x.area||"")+" "+(x.city||""));
+  var pin='<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  $("tkB").innerHTML='<div class="tc2"><div class="t2a"><div class="t2p" style="background:'+bg+'"><span>'+(mv&&mv.img?"":esc(x.movie))+'</span></div>'+
+    '<div class="t2i"><b>'+esc(x.movie)+'</b><div>'+esc(x.lang||"")+(x.lang?", ":"")+esc(x.format||"2D")+'</div><div>'+fmtD(x.date)+' | '+esc(x.time)+'</div><div>'+esc(x.theatre)+(x.area?": "+esc(x.area):"")+'</div></div>'+
+    '<div class="t2v">M-TICKET</div></div>'+
+    '<div class="t2d"><div class="t2n">Show this QR at the theatre entrance</div></div>'+
+    '<div class="t2b"><div class="t2q">'+(c?'<b style="color:var(--brand)">CANCELLED</b>':qrSvg("MM:"+x.id))+'</div>'+
+    '<div class="t2r"><small>'+seats.length+' Ticket(s)</small><span class="big">'+seats.map(esc).join(", ")+'</span><small>'+esc(x.city)+'</small><span class="bkid">BOOKING ID: '+esc(codeOf(x))+'</span></div></div>'+
+    '<div class="t2f">Non-cancellable · Non-refundable</div>'+
+    '<div class="t2t"><span>Total Amount</span><span>₹'+esc(x.total)+'</span></div></div>'+
+    '<a class="fv" href="https://www.google.com/maps/search/?api=1&query='+q+'" target="_blank" rel="noopener">'+pin+'Find Venue</a>'+
     '<div style="padding:0 16px 30px"><button class="ab" data-sh="1" style="width:100%;border:0;font:inherit;font-weight:700;cursor:pointer">Share ticket</button>'+
     '<button class="ab" data-k="1" style="width:100%;border:0;font:inherit;font-weight:700;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line)">All my tickets</button></div>';
   show("tkt",true);$("tkt").scrollTop=0;
@@ -1664,7 +1690,7 @@ $("q").oninput=function(){qs=this.value.trim().toLowerCase();home()};
 var EM="moviemayaofficial@gmail.com";
 var MENU=[["wish","Wishlist"],["share","Share Movie Maya"],["help","Help center"],["about","About us"],["priv","Privacy policy"],["terms","Terms and conditions"]];
 var DOCS={
-about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 2.3</p></div>'],
+about:["About us",'<div class="doc"><h4>Movie Maya</h4><p>Movie Maya helps you find movies, see showtimes at theatres near you and book tickets in a few taps. We are built for movie lovers, with a focus on Telugu cinema and all Indian languages.</p><h4>What we offer</h4><ul><li>Movies and showtimes in your city</li><li>Details, cast and ratings</li><li>Easy ticket booking (coming soon)</li></ul><p style="margin-top:14px">Version 2.4</p></div>'],
 help:["Help center",'<div class="doc"><details><summary>How do I book tickets?</summary><p>Open a movie, tap Book tickets, choose a date, theatre and showtime, then pick your seats. Online booking is coming soon.</p></details><details><summary>Can I cancel a booking?</summary><p>No. All tickets are non-cancellable and non-refundable. If a show is cancelled by the theatre, please contact us.</p></details><details><summary>My payment failed. What now?</summary><p>If money was deducted, it is usually refunded by your bank within 5 to 7 working days. Contact us with your booking details if it is not.</p></details><details><summary>I cannot log in.</summary><p>Check your internet connection and try again. If the problem continues, contact us.</p></details><a class="ab" href="mailto:'+EM+'">Contact support</a></div>'],
 priv:["Privacy policy",'<div class="doc"><p>Last updated: December 2026</p><h4>Information we collect</h4><ul><li>Account details such as name and email when you log in with Google</li><li>Your city and the movies you search, view or save</li><li>Booking details such as movie, theatre, showtime and seats</li></ul><h4>How we use it</h4><p>To show movies near you, process bookings, send booking confirmations, improve the app and provide support.</p><h4>Sharing</h4><p>We do not sell your personal information. We share only what is needed with theatres, payment providers and technology services such as Google Firebase to run the service, or when the law requires it.</p><h4>Storage and security</h4><p>Your data is stored securely with Google Firebase. We take reasonable steps to protect it, but no system is completely secure.</p><h4>Your choices</h4><p>You can ask us to access, correct or delete your data by writing to '+EM+'.</p><h4>Children</h4><p>Movie Maya is not meant for children under 13.</p><h4>Changes</h4><p>We may update this policy and will show the new date above.</p></div>'],
 terms:["Terms and conditions",'<div class="doc"><p>Last updated: December 2026</p><h4>Using Movie Maya</h4><p>By using the app you agree to these terms. Please use it lawfully and give correct information.</p><h4>Bookings</h4><p>Tickets are subject to availability and confirmation by the theatre. Showtimes, prices and seats can change.</p><h4>Payments and fees</h4><p>The price shown at checkout includes ticket price, taxes and any convenience fee. Payments are processed by third-party payment providers.</p><h4>Cancellation and refunds</h4><p>All bookings are final. Tickets cannot be cancelled, changed or refunded once booked. If a show is cancelled by the theatre, please contact us and we will help you.</p><h4>Your account</h4><p>You are responsible for activity on your account. Misuse such as bulk buying to resell tickets may lead to account suspension.</p><h4>Content</h4><p>Movie names, posters and details belong to their owners. Do not copy or misuse content from the app.</p><h4>Liability</h4><p>Movie Maya is a booking platform. We are not responsible for the quality of the show or for theatre services. Our liability is limited as far as the law allows.</p><h4>Governing law</h4><p>These terms are governed by the laws of India.</p><h4>Contact</h4><p>'+EM+'</p></div>']
