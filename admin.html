@@ -23,6 +23,19 @@ h3{margin:26px 0 10px}
 .row div:last-child{display:flex;gap:6px}
 #msg{padding:12px 16px;color:#6C7388}
 .save{width:100%;margin-top:18px;padding:13px}
+.brs{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.brs label{display:flex;align-items:center;gap:5px;margin:0;font-weight:500}
+.brs input{width:auto}
+.sl{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-bottom:6px}
+.gw{overflow-x:auto;border:1px solid #D5D8E3;border-radius:8px;background:#fff;padding:8px;margin-top:8px}
+.gw.dm{touch-action:none}
+.gwr{display:flex;align-items:center;gap:3px;margin-bottom:3px;width:max-content}
+.gl{position:sticky;left:0;background:#fff;display:flex;gap:4px;align-items:center;padding-right:6px;z-index:1}
+.gl b{width:24px;font-size:12px}
+.gl select{width:92px;padding:4px;font-size:12px}
+.gl input{width:46px;padding:4px;font-size:12px}
+.gc{width:22px;height:22px;border-radius:5px;font-size:8px;display:grid;place-items:center;flex:none;user-select:none}
+.gc.x{background:#1E9E5A;color:#fff}.gc.b{background:#9AA0B4;color:#fff}.gc.n{background:#F0F1F6;border:1px dashed #D5D8E3}
 </style>
 </head>
 <body>
@@ -37,7 +50,26 @@ h3{margin:26px 0 10px}
     <label>Theatre name</label><input id="tn" type="text">
     <label>City (ex: Hyderabad)</label><input id="tc" type="text">
     <label>Area (ex: Ameerpet)</label><input id="ta" type="text">
-    <div class="two"><div><label>Rows in this theatre (1 to 26)</label><input id="tr" type="number" min="1" max="26" placeholder="ex: 20"></div><div><label>Seats in each row (1 to 40)</label><input id="tcn" type="number" min="1" max="40" placeholder="ex: 28"></div></div>
+    <div class="two"><div><label>Rows in this theatre (1 to 40)</label><input id="tr" type="number" min="1" max="40" placeholder="ex: 20"></div><div><label>Seats in each row, widest row (1 to 60)</label><input id="tcn" type="number" min="1" max="60" placeholder="ex: 28"></div></div>
+    <button type="button" class="g" id="mkg" style="width:100%;margin-top:12px">Create seat grid (draw the hall)</button>
+    <div id="lyw" hidden>
+      <label>Classes, back rows first. Price is per seat</label>
+      <div id="secs"></div>
+      <label>Row letters</label>
+      <select id="lm"><option value="0">Restart at A in each class</option><option value="1">Continue A, B, C... through all classes</option></select>
+      <label>Draw the hall: pick a brush, then tap or drag on the seats</label>
+      <div class="brs">
+        <label><input type="radio" name="br" value="x" checked> Seat</label>
+        <label><input type="radio" name="br" value="."> Blank</label>
+        <label><input type="radio" name="br" value="b"> Blocked</label>
+      </div>
+      <div class="brs">
+        <label><input type="checkbox" id="dm" checked> Drag to paint (turn off to scroll sideways)</label>
+      </div>
+      <div class="brs"><button type="button" class="g" id="fa">All seats</button><button type="button" class="g" id="ca">All blank</button></div>
+      <small style="color:#6C7388;display:block">Changing a row's class applies to that row and all rows below it. The number box is the first seat number of that row.</small>
+      <div class="gw dm" id="gw"></div>
+    </div>
     <label>Shows, one line per movie: Movie name | times | format | price</label>
     <textarea id="tx" placeholder="Neeli Megham | 10:30 AM, 2:00 PM, 6:30 PM | 2D | 150"></textarea>
     <small id="mh" style="color:#6C7388;display:block;margin-top:6px"></small>
@@ -54,7 +86,7 @@ h3{margin:26px 0 10px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,getDocs,setDoc,deleteDoc,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,getDocs,setDoc,deleteDoc,query,orderBy,limit,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 var ADMIN="moviemayaofficial@gmail.com";
 var MV=[],editT=null,editTts=0;
@@ -105,13 +137,102 @@ async function load(){
   });
 }
 function parse(txt){return txt.split("\n").map(function(l){return l.trim()}).filter(Boolean).map(function(l){var p=l.split("|").map(function(x){return x.trim()});return {movie:p[0],times:(p[1]||"").split(",").map(function(x){return x.trim()}).filter(Boolean),format:p[2]||"2D",price:p[3]||""}}).filter(function(x){return x.movie&&x.times.length})}
-function tReset(){editT=null;editTts=0;$("tn").value="";$("tc").value="";$("ta").value="";$("tx").value="";$("tr").value="";$("tcn").value=""}
+var LY=null;
+function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function letters(n){return n<26?String.fromCharCode(65+n):String.fromCharCode(64+Math.floor(n/26))+String.fromCharCode(65+n%26)}
+(function(){var h="";for(var i=0;i<4;i++)h+='<div class="sl"><input id="sn'+i+'" type="text" placeholder="Class '+(i+1)+' name (ex: Balcony)"><input id="sc'+i+'" type="text" maxlength="3" placeholder="Code"><input id="sp'+i+'" type="number" min="0" placeholder="Price"></div>';$("secs").innerHTML=h})();
+function secName(i){return $("sn"+i).value.trim()||("Class "+(i+1))}
+function brush(){return document.querySelector('input[name=br]:checked').value}
+function drawG(){
+  var cnt={},h="";
+  LY.rows.forEach(function(r,i){
+    var k=$("lm").value==="1"?i:(cnt[r.s]||0);cnt[r.s]=(cnt[r.s]||0)+1;
+    var o="";for(var s=0;s<4;s++)o+='<option value="'+s+'"'+(s===r.s?" selected":"")+'>'+esc2(secName(s))+'</option>';
+    var n=r.st,cells="";
+    for(var c=0;c<r.c.length;c++){var ch=r.c[c];cells+='<span class="gc '+(ch==="."?"n":ch)+'" data-r="'+i+'" data-c="'+c+'">'+(ch==="."?"":n)+'</span>';if(ch!==".")n++}
+    h+='<div class="gwr"><div class="gl"><b>'+letters(k)+'</b><select data-sr="'+i+'">'+o+'</select><input type="number" min="0" data-st="'+i+'" value="'+r.st+'"></div>'+cells+'</div>';
+  });
+  $("gw").innerHTML=h;
+}
+function renum(i){
+  var row=LY.rows[i],cs=$("gw").children[i].querySelectorAll(".gc"),n=row.st;
+  for(var c=0;c<cs.length;c++){var ch=row.c[c];cs[c].className="gc "+(ch==="."?"n":ch);cs[c].textContent=ch==="."?"":n;if(ch!==".")n++}
+}
+function paint(el){
+  if(!el||el.dataset.r==null||!LY)return;
+  var r=+el.dataset.r,c=+el.dataset.c,row=LY.rows[r],b=brush();
+  if(row.c[c]===b)return;
+  row.c=row.c.slice(0,c)+b+row.c.slice(c+1);renum(r);
+}
+$("mkg").onclick=function(){
+  var R=Math.floor(+$("tr").value||0),C=Math.floor(+$("tcn").value||0);
+  if(R<1||R>40||C<1||C>60){say("Rows must be 1 to 40 and seats per row 1 to 60");return}
+  if(!LY)LY={rows:[]};
+  while(LY.rows.length>R)LY.rows.pop();
+  var last=LY.rows.length?LY.rows[LY.rows.length-1].s:0;
+  while(LY.rows.length<R)LY.rows.push({s:last,st:1,c:""});
+  LY.rows.forEach(function(r){if(r.c.length>C)r.c=r.c.slice(0,C);while(r.c.length<C)r.c+="x"});
+  $("lyw").hidden=false;drawG();say("Grid ready. Name the classes with prices, then draw the hall.");
+};
+$("fa").onclick=function(){if(!LY)return;LY.rows.forEach(function(r){r.c=new Array(r.c.length+1).join("x")});drawG()};
+$("ca").onclick=function(){if(!LY)return;LY.rows.forEach(function(r){r.c=new Array(r.c.length+1).join(".")});drawG()};
+$("lm").onchange=function(){if(LY){var y=$("gw").scrollLeft;drawG();$("gw").scrollLeft=y}};
+$("dm").onchange=function(){$("gw").classList.toggle("dm",this.checked)};
+$("secs").addEventListener("input",function(){if(LY){var y=$("gw").scrollLeft;drawG();$("gw").scrollLeft=y}});
+(function(){
+  var gw=$("gw"),down=false;
+  gw.addEventListener("pointerdown",function(e){var t=e.target.closest(".gc");if(t&&$("dm").checked){down=true;paint(t);e.preventDefault()}});
+  gw.addEventListener("pointermove",function(e){if(!down)return;var t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList&&t.classList.contains("gc"))paint(t)});
+  window.addEventListener("pointerup",function(){down=false});
+  window.addEventListener("pointercancel",function(){down=false});
+  gw.addEventListener("click",function(e){var t=e.target.closest(".gc");if(t&&!$("dm").checked)paint(t)});
+  gw.addEventListener("change",function(e){
+    var t=e.target;
+    if(t.dataset.sr!=null){var i=+t.dataset.sr,v=+t.value;for(var k=i;k<LY.rows.length;k++)LY.rows[k].s=v;var y=gw.scrollLeft;drawG();gw.scrollLeft=y}
+    else if(t.dataset.st!=null){LY.rows[+t.dataset.st].st=Math.max(0,Math.floor(+t.value||0));renum(+t.dataset.st)}
+  });
+})();
+function buildLayout(){
+  var act=[],i;
+  for(i=0;i<4;i++)if($("sn"+i).value.trim())act.push(i);
+  if(!act.length){say("Add at least one class name and price (ex: Balcony, BAL, 175)");return null}
+  var secs=[],seen={};
+  for(var k=0;k<act.length;k++){
+    var j=act[k],n=$("sn"+j).value.trim();
+    var c=($("sc"+j).value.trim()||n).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,3)||("C"+(k+1));
+    if(seen[c])c=c.slice(0,2)+(k+1);
+    seen[c]=1;
+    var pv=$("sp"+j).value;
+    if(pv===""||!(+pv>=0)){say("Enter the seat price for "+n);return null}
+    secs.push({n:n,c:c,p:+pv});
+  }
+  var rows=[],seats=0;
+  for(var r=0;r<LY.rows.length;r++){
+    var row=LY.rows[r],s=act.indexOf(row.s);
+    if(s<0){say("Row "+(r+1)+" uses a class with no name. Name that class or change the row's class.");return null}
+    if(/[xb]/.test(row.c))seats++;
+    rows.push({s:s,st:row.st,c:row.c});
+  }
+  if(!seats){say("The hall has no seats. Draw some seats first.");return null}
+  return {secs:secs,rows:rows,cont:$("lm").value==="1"};
+}
+function loadLayout(t){
+  LY=null;$("lyw").hidden=true;$("gw").innerHTML="";$("lm").value="0";
+  for(var i=0;i<4;i++){$("sn"+i).value="";$("sc"+i).value="";$("sp"+i).value=""}
+  var L=t&&t.layout;if(!L||!L.rows||!L.rows.length)return;
+  (L.secs||[]).forEach(function(s,i){if(i<4){$("sn"+i).value=s.n;$("sc"+i).value=s.c;$("sp"+i).value=s.p}});
+  $("lm").value=L.cont?"1":"0";
+  LY={rows:L.rows.map(function(r){return {s:r.s,st:r.st,c:r.c}})};
+  $("lyw").hidden=false;drawG();
+}
+function tReset(){editT=null;editTts=0;$("tn").value="";$("tc").value="";$("ta").value="";$("tx").value="";$("tr").value="";$("tcn").value="";loadLayout(null)}
 $("trs").onclick=tReset;
 $("tf").onsubmit=async function(e){
   e.preventDefault();
-  var o={name:$("tn").value.trim(),city:$("tc").value.trim(),area:$("ta").value.trim(),rows:Math.min(26,Math.max(0,Math.floor(+$("tr").value||0))),cols:Math.min(40,Math.max(0,Math.floor(+$("tcn").value||0))),shows:parse($("tx").value)};
+  var o={name:$("tn").value.trim(),city:$("tc").value.trim(),area:$("ta").value.trim(),rows:Math.min(40,Math.max(0,Math.floor(+$("tr").value||0))),cols:Math.min(60,Math.max(0,Math.floor(+$("tcn").value||0))),shows:parse($("tx").value)};
   if(!o.name||!o.city){say("Theatre name and city are required");return}
   if(!o.rows||!o.cols){say("Enter the number of rows and seats in each row for this theatre");return}
+  if(LY){var lo=buildLayout();if(!lo)return;o.layout=lo;o.rows=lo.rows.length;o.cols=lo.rows.reduce(function(m,r){return Math.max(m,r.c.length)},0)}
   if(!o.shows.length){say("Add at least one show line: Movie name | times | format | price");return}
   var low=MV.map(function(x){return x.toLowerCase()});
   var bad=o.shows.filter(function(x){return low.indexOf(x.movie.toLowerCase())<0}).map(function(x){return x.movie});
@@ -131,7 +252,7 @@ async function loadT(){
     var a=document.createElement("div"),b=document.createElement("div");
     a.innerHTML="<b></b><small></small>";a.firstChild.textContent=x.t.name;a.lastChild.textContent=x.t.city+(x.t.area?" · "+x.t.area:"")+" · "+(x.t.shows||[]).length+" movie(s) · "+(x.t.rows&&x.t.cols?x.t.rows+" rows x "+x.t.cols+" seats":"SEAT LAYOUT NOT SET");
     var e=document.createElement("button");e.className="g";e.textContent="Edit";
-    e.onclick=function(){$("tn").value=x.t.name;$("tc").value=x.t.city;$("ta").value=x.t.area||"";$("tr").value=x.t.rows||"";$("tcn").value=x.t.cols||"";
+    e.onclick=function(){$("tn").value=x.t.name;$("tc").value=x.t.city;$("ta").value=x.t.area||"";$("tr").value=x.t.rows||"";$("tcn").value=x.t.cols||"";loadLayout(x.t);
       $("tx").value=(x.t.shows||[]).map(function(s){return s.movie+" | "+(s.times||[]).join(", ")+" | "+(s.format||"2D")+" | "+(s.price||"")}).join("\n");
       editT=x.id;editTts=x.t.ts||0;say("Editing theatre: "+x.t.name);$("tf").scrollIntoView()};
     var d=document.createElement("button");d.textContent="Delete";
@@ -145,18 +266,32 @@ async function loadB(){
   BK=[];s.forEach(function(d){var x=d.data();x.id=d.id;BK.push(x)});drawB();
 }
 function drawB(){
-  var f=$("bd").value,l=f?BK.filter(function(x){return x.date===f}):BK,seats=0,rev=0;
-  l.forEach(function(x){seats+=(x.seats||[]).length;rev+=Number(x.total)||0});
-  $("bs").textContent=l.length+" bookings, "+seats+" seats, Rs "+rev+(f?" (show date "+f+")":" (latest 200)");
+  var f=$("bd").value,l=f?BK.filter(function(x){return x.date===f}):BK,seats=0,rev=0,can=0;
+  l.forEach(function(x){if(x.status==="cancelled"){can++;return}seats+=(x.seats||[]).length;rev+=Number(x.total)||0});
+  $("bs").textContent=l.length+" bookings ("+can+" cancelled), "+seats+" seats, Rs "+rev+(f?" (show date "+f+")":" (latest 200)");
   $("blist").innerHTML="";
   if(!l.length){$("blist").textContent="No bookings yet.";return}
   l.forEach(function(x){
     var r=document.createElement("div"),a=document.createElement("div"),b=document.createElement("b");
     r.className="row";
-    b.textContent=x.movie+" · MM"+String(x.id).slice(0,6).toUpperCase();
+    b.textContent=x.movie+" · MM"+String(x.id).slice(0,6).toUpperCase()+(x.status==="cancelled"?" · CANCELLED":"");
     function line(t){var s=document.createElement("small");s.textContent=t;return s}
-    a.append(b,line(x.theatre+" · "+x.date+" · "+x.time),line("Seats: "+(x.seats||[]).join(", ")+" · Rs "+x.total),line((x.userName||"")+" "+(x.userEmail||"")));
-    r.append(a);$("blist").append(r);
+    a.append(b,line(x.theatre+" · "+x.date+" · "+x.time),line("Seats: "+(x.seatText||(x.seats||[]).join(", "))+" · Rs "+x.total),line((x.userName||"")+" "+(x.userEmail||"")));
+    r.append(a);
+    if(x.status!=="cancelled"){
+      var c=document.createElement("button");c.textContent="Cancel";
+      c.onclick=async function(){
+        if(!confirm("Cancel this booking and free the seats?"))return;
+        try{
+          var bt=writeBatch(db);
+          bt.update(doc(db,"bookings",x.id),{status:"cancelled",cancelledAt:Date.now()});
+          (x.seats||[]).forEach(function(s){bt.delete(doc(db,"seats",x.showKey+"_"+s))});
+          await bt.commit();say("Booking cancelled");loadB();
+        }catch(e){say("Cancel failed: "+(e.code||e.message))}
+      };
+      r.append(c);
+    }
+    $("blist").append(r);
   });
 }
 $("bd").onchange=drawB;
