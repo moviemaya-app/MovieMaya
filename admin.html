@@ -32,6 +32,7 @@ h3{margin:26px 0 10px}
 .gwr{display:flex;align-items:center;gap:3px;margin-bottom:3px;width:max-content}
 .gl{position:sticky;left:0;background:#fff;display:flex;gap:4px;align-items:center;padding-right:6px;z-index:1}
 .gl b{width:24px;font-size:12px}
+.rn{font-style:normal;color:#9AA0B4;font-size:10px;width:16px;text-align:right}
 .gl select{width:92px;padding:4px;font-size:12px}
 .gl input{width:46px;padding:4px;font-size:12px}
 .gc{width:22px;height:22px;border-radius:5px;font-size:8px;display:grid;place-items:center;flex:none;user-select:none}
@@ -55,8 +56,6 @@ h3{margin:26px 0 10px}
     <div id="lyw" hidden>
       <label>Classes, back rows first. Price is per seat</label>
       <div id="secs"></div>
-      <label>Row letters</label>
-      <select id="lm"><option value="0">Restart at A in each class</option><option value="1">Continue A, B, C... through all classes</option></select>
       <label>Draw the hall: pick a brush, then tap or drag on the seats</label>
       <div class="brs">
         <label><input type="radio" name="br" value="x" checked> Seat</label>
@@ -67,7 +66,11 @@ h3{margin:26px 0 10px}
         <label><input type="checkbox" id="dm" checked> Drag to paint (turn off to scroll sideways)</label>
       </div>
       <div class="brs"><button type="button" class="g" id="fa">All seats</button><button type="button" class="g" id="ca">All blank</button></div>
-      <small style="color:#6C7388;display:block">Changing a row's class applies to that row and all rows below it. The number box is the first seat number of that row.</small>
+      <small style="color:#6C7388;display:block">Changing a row's class applies to that row and all rows below it. A row with no seats is a gap (no letter). The number box is the first seat number of that row.</small>
+      <label>Quick fill: one pattern for many rows (x = seat, . = blank, b = blocked)</label>
+      <input id="pt" type="text" placeholder="xxxxxxx.xxxxxxxxxxxxx.xxxxxxxx" autocapitalize="off" autocomplete="off">
+      <div class="two"><div><label>From row no.</label><input id="pf" type="number" min="1"></div><div><label>To row no.</label><input id="pe" type="number" min="1"></div></div>
+      <div class="brs"><button type="button" class="g" id="pa">Apply pattern</button><button type="button" class="g" id="pc">Copy pattern from "From" row</button></div>
       <div class="gw dm" id="gw"></div>
     </div>
     <label>Shows, one line per movie: Movie name | times | format | price</label>
@@ -140,17 +143,31 @@ function parse(txt){return txt.split("\n").map(function(l){return l.trim()}).fil
 var LY=null;
 function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function letters(n){return n<26?String.fromCharCode(65+n):String.fromCharCode(64+Math.floor(n/26))+String.fromCharCode(65+n%26)}
-(function(){var h="";for(var i=0;i<4;i++)h+='<div class="sl"><input id="sn'+i+'" type="text" placeholder="Class '+(i+1)+' name (ex: Balcony)"><input id="sc'+i+'" type="text" maxlength="3" placeholder="Code"><input id="sp'+i+'" type="number" min="0" placeholder="Price"></div>';$("secs").innerHTML=h})();
+(function(){var h="";for(var i=0;i<4;i++)h+='<div class="sl"><input id="sn'+i+'" type="text" placeholder="Class '+(i+1)+' name (ex: Balcony)"><input id="sc'+i+'" type="text" maxlength="3" placeholder="Code"><input id="sp'+i+'" type="number" min="0" placeholder="Price"></div><select id="sk'+i+'" style="margin-bottom:10px"><option value="0">Class '+(i+1)+': row letters start at A</option><option value="1">Class '+(i+1)+': row letters continue from previous class</option></select>';$("secs").innerHTML=h})();
 function secName(i){return $("sn"+i).value.trim()||("Class "+(i+1))}
 function brush(){return document.querySelector('input[name=br]:checked').value}
+function kflags(){return [0,1,2,3].map(function(i){return $("sk"+i).value==="1"})}
+function hasSeat(c){return /[xb]/.test(c)}
+function calcLabels(rows,kf){
+  var out=[],cnt=0,last=-1;
+  rows.forEach(function(r){
+    if(r.s!==last){if(!(kf[r.s]&&last!==-1))cnt=0;last=r.s}
+    if(!hasSeat(r.c)){out.push("-");return}
+    out.push(letters(cnt));cnt++;
+  });
+  return out;
+}
+function updLabels(){
+  var lb=calcLabels(LY.rows,kflags()),els=$("gw").querySelectorAll(".gl b");
+  for(var i=0;i<els.length;i++)els[i].textContent=lb[i];
+}
 function drawG(){
-  var cnt={},h="";
+  var lb=calcLabels(LY.rows,kflags()),h="";
   LY.rows.forEach(function(r,i){
-    var k=$("lm").value==="1"?i:(cnt[r.s]||0);cnt[r.s]=(cnt[r.s]||0)+1;
     var o="";for(var s=0;s<4;s++)o+='<option value="'+s+'"'+(s===r.s?" selected":"")+'>'+esc2(secName(s))+'</option>';
     var n=r.st,cells="";
     for(var c=0;c<r.c.length;c++){var ch=r.c[c];cells+='<span class="gc '+(ch==="."?"n":ch)+'" data-r="'+i+'" data-c="'+c+'">'+(ch==="."?"":n)+'</span>';if(ch!==".")n++}
-    h+='<div class="gwr"><div class="gl"><b>'+letters(k)+'</b><select data-sr="'+i+'">'+o+'</select><input type="number" min="0" data-st="'+i+'" value="'+r.st+'"></div>'+cells+'</div>';
+    h+='<div class="gwr"><div class="gl"><i class="rn">'+(i+1)+'</i><b>'+lb[i]+'</b><select data-sr="'+i+'">'+o+'</select><input type="number" min="0" data-st="'+i+'" value="'+r.st+'"></div>'+cells+'</div>';
   });
   $("gw").innerHTML=h;
 }
@@ -162,7 +179,9 @@ function paint(el){
   if(!el||el.dataset.r==null||!LY)return;
   var r=+el.dataset.r,c=+el.dataset.c,row=LY.rows[r],b=brush();
   if(row.c[c]===b)return;
+  var had=hasSeat(row.c);
   row.c=row.c.slice(0,c)+b+row.c.slice(c+1);renum(r);
+  if(had!==hasSeat(row.c))updLabels();
 }
 $("mkg").onclick=function(){
   var R=Math.floor(+$("tr").value||0),C=Math.floor(+$("tcn").value||0);
@@ -176,7 +195,21 @@ $("mkg").onclick=function(){
 };
 $("fa").onclick=function(){if(!LY)return;LY.rows.forEach(function(r){r.c=new Array(r.c.length+1).join("x")});drawG()};
 $("ca").onclick=function(){if(!LY)return;LY.rows.forEach(function(r){r.c=new Array(r.c.length+1).join(".")});drawG()};
-$("lm").onchange=function(){if(LY){var y=$("gw").scrollLeft;drawG();$("gw").scrollLeft=y}};
+$("pa").onclick=function(){
+  if(!LY){say("Create the seat grid first");return}
+  var p=$("pt").value.trim().toLowerCase(),f=Math.floor(+$("pf").value||0),e=Math.floor(+$("pe").value||0);
+  if(!p||/[^xb.]/.test(p)){say("Pattern can only have x (seat), . (blank) and b (blocked)");return}
+  if(!f)f=1;if(!e)e=f;
+  if(f<1||e>LY.rows.length||f>e){say("Row numbers must be between 1 and "+LY.rows.length);return}
+  for(var i=f-1;i<e;i++){var C=LY.rows[i].c.length;LY.rows[i].c=(p+new Array(C+1).join("."))
+.slice(0,C)}
+  var y=$("gw").scrollLeft;drawG();$("gw").scrollLeft=y;say("Pattern applied to rows "+f+" to "+e);
+};
+$("pc").onclick=function(){
+  var f=Math.floor(+$("pf").value||0);
+  if(!LY||f<1||f>LY.rows.length){say("Enter a valid From row no.");return}
+  $("pt").value=LY.rows[f-1].c.replace(/\.+$/,"");
+};
 $("dm").onchange=function(){$("gw").classList.toggle("dm",this.checked)};
 $("secs").addEventListener("input",function(){if(LY){var y=$("gw").scrollLeft;drawG();$("gw").scrollLeft=y}});
 (function(){
@@ -204,7 +237,7 @@ function buildLayout(){
     seen[c]=1;
     var pv=$("sp"+j).value;
     if(pv===""||!(+pv>=0)){say("Enter the seat price for "+n);return null}
-    secs.push({n:n,c:c,p:+pv});
+    secs.push({n:n,c:c,p:+pv,k:$("sk"+j).value==="1"});
   }
   var rows=[],seats=0;
   for(var r=0;r<LY.rows.length;r++){
@@ -214,15 +247,14 @@ function buildLayout(){
     rows.push({s:s,st:row.st,c:row.c});
   }
   if(!seats){say("The hall has no seats. Draw some seats first.");return null}
-  return {secs:secs,rows:rows,cont:$("lm").value==="1"};
+  return {secs:secs,rows:rows};
 }
 function loadLayout(t){
-  LY=null;$("lyw").hidden=true;$("gw").innerHTML="";$("lm").value="0";
+  LY=null;$("lyw").hidden=true;$("gw").innerHTML="";for(var q=0;q<4;q++)$("sk"+q).value="0";
   for(var i=0;i<4;i++){$("sn"+i).value="";$("sc"+i).value="";$("sp"+i).value=""}
   var L=t&&t.layout;if(!L||!L.rows||!L.rows.length)return;
-  (L.secs||[]).forEach(function(s,i){if(i<4){$("sn"+i).value=s.n;$("sc"+i).value=s.c;$("sp"+i).value=s.p}});
-  $("lm").value=L.cont?"1":"0";
-  LY={rows:L.rows.map(function(r){return {s:r.s,st:r.st,c:r.c}})};
+  (L.secs||[]).forEach(function(s,i){if(i<4){$("sn"+i).value=s.n;$("sc"+i).value=s.c;$("sp"+i).value=s.p;$("sk"+i).value=(s.k||(L.cont&&i>0))?"1":"0"}});
+    LY={rows:L.rows.map(function(r){return {s:r.s,st:r.st,c:r.c}})};
   $("lyw").hidden=false;drawG();
 }
 function tReset(){editT=null;editTts=0;$("tn").value="";$("tc").value="";$("ta").value="";$("tx").value="";$("tr").value="";$("tcn").value="";loadLayout(null)}
